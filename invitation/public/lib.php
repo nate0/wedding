@@ -43,8 +43,9 @@ function settings_defaults(): array {
         'reduced' => ['description' => '', 'price' => '', 'nightlyRate' => 0, 'nights' => [], 'payBy' => '',
                       'venmo' => '', 'zelle' => '', 'paymentLink' => ''],
         'hosted'  => ['description' => '', 'replyBy' => ''],
-        'mail'    => ['host' => '', 'port' => 465, 'username' => '', 'password' => '',
-                      'fromName' => 'Nate & Kerry', 'fromEmail' => '', 'replyTo' => ''],
+        // Starting values for the admin's Email tab. The mailbox password is entered there, never here.
+        'mail'    => ['host' => 'smtp.gmail.com', 'port' => 465, 'username' => 'nateandkerry.ackerman@gmail.com', 'password' => '',
+                      'fromName' => 'Nate & Kerry', 'fromEmail' => 'nateandkerry.ackerman@gmail.com', 'replyTo' => ''],
     ];
 }
 function settings(): array {

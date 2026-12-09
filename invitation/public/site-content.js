@@ -14,7 +14,7 @@ const SITE = {
   date: "Friday, June 18, 2027",
   place: "The Crane Estate, Ipswich, Massachusetts",
   heroPhoto: "",                       // e.g. "photos/us.jpg"
-  contactEmail: "[your email]",
+  contactEmail: "nateandkerry.ackerman@gmail.com",
 
   // The schedule EVERYONE sees. Invitation-only activities live in private-content.php
   // so they never reach other visitors.

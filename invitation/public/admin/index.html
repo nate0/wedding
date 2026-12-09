@@ -112,12 +112,12 @@ function renderAuth() {
 function render() {
   if (!S.me) return renderAuth();
   $("app").innerHTML = `<header><h1>Nate &amp; Kerry admin</h1>
-    <nav>${[["guests", "Guests"], ["offers", "Lodging offers"], ["admins", "Admins"]].map(([id, l]) => `<button data-tab="${id}" aria-selected="${S.tab === id}">${l}</button>`).join("")}</nav>
+    <nav>${[["guests", "Guests"], ["offers", "Lodging offers"], ["email", "Email"], ["admins", "Admins"]].map(([id, l]) => `<button data-tab="${id}" aria-selected="${S.tab === id}">${l}</button>`).join("")}</nav>
     <span class="who">${esc(S.me)}</span><button class="b q" style="color:#fff;box-shadow:inset 0 0 0 1.5px #fff" id="out">Sign out</button></header>
     <main id="main"></main>`;
   $("out").onclick = async () => { await api("logout"); S.me = null; await refresh(); };
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.msg = ""; render(); });
-  ({ guests: renderGuests, offers: renderOffers, admins: renderAdmins })[S.tab]();
+  ({ guests: renderGuests, offers: renderOffers, email: renderEmail, admins: renderAdmins })[S.tab]();
 }
 
 function visibleGuests() {
@@ -148,6 +148,7 @@ function renderGuests() {
       <input type="text" id="btag" placeholder="tag" size="12" aria-label="Tag"><button class="b q" data-bulk="addTag">Add tag</button><button class="b q" data-bulk="removeTag">Remove tag</button>
       <select id="blod" aria-label="Lodging">${Object.entries(LODGING).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select><button class="b q" data-bulk="setLodging">Set lodging</button>
       <button class="b q" id="bevents">Set invited events</button>
+      <button class="b" id="bemail">Email selected</button>
       <span style="flex:1"></span><button class="b d" id="bremove">Remove selected</button>
     </div>
     ${S.msg ? `<div class="msg ok" style="margin:0 0 10px">${esc(S.msg)}</div>` : ""}
@@ -156,8 +157,8 @@ function renderGuests() {
         ${th("last", "Name")}${th("email", "Email")}${th("lodging", "Lodging")}${th("tags", "Tags")}${th("events", "Invited to")}${th("views", "Views")}${th("seen", "Last opened")}${th("rsvp", "RSVP")}<th>Personal link</th><th></th></tr></thead>
       <tbody>${rows.map(g => `<tr>
         <td><input type="checkbox" data-pick="${g.id}" aria-label="Select ${esc(nameOf(g))}" ${S.picked.has(g.id) ? "checked" : ""}></td>
-        <td><strong>${esc(nameOf(g))}</strong></td><td>${esc(g.email)}</td>
-        <td><span class="pill ${g.lodging}">${LODGING[g.lodging]}</span>${g.lodging === "hosted" && g.hosted ? `<div class="muted">${g.hosted.accept ? "Accepted" : "Declined"}${g.hosted.nights ? ": " + esc(g.hosted.nights) : ""}</div>` : ""}</td>
+        <td><strong>${esc(nameOf(g))}</strong></td><td>${esc(g.email)}${g.emails && g.emails.length ? `<div class="muted" title="${esc(g.emails[g.emails.length - 1].subject)}">Emailed ${esc(when(g.emails[g.emails.length - 1].at))}</div>` : ""}</td>
+        <td><span class="pill ${g.lodging}">${LODGING[g.lodging]}</span>${g.reservation ? `<div class="muted">${g.reservation.nights.length} night${g.reservation.nights.length > 1 ? "s" : ""} (${esc(g.reservation.nights.join(", "))}), ${money(g.reservation.total)}</div><div>${g.reservation.paid ? `<strong style="color:#1d6b3a">Paid</strong> <button class="link" data-paid="${g.id}" data-to="0">Undo</button>` : `<strong style="color:var(--rust)">Not paid</strong> <button class="link" data-paid="${g.id}" data-to="1">Mark paid</button>`}</div>` : ""}${g.lodging === "hosted" && g.hosted ? `<div class="muted">${g.hosted.accept ? "Accepted" : "Declined"}${g.hosted.nights ? ": " + esc(g.hosted.nights) : ""}</div>` : ""}</td>
         <td class="wrap">${g.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</td>
         <td class="wrap">${g.events.map(id => esc((EVENTS.find(e => e.id === id) || { name: id }).name)).join(", ") || `<span class="muted">Nothing yet</span>`}</td>
         <td>${g.views || 0}</td><td>${esc(when(g.lastSeen)) || `<span class="muted">Never</span>`}</td>
@@ -179,6 +180,8 @@ function renderGuests() {
   });
   m.querySelectorAll("[data-bulk]").forEach(b => b.onclick = () => bulk(b.dataset.bulk, { tag: $("btag").value, lodging: $("blod").value }));
   $("bevents").onclick = eventsDialog;
+  $("bemail").onclick = () => emailDialog([...S.picked]);
+  m.querySelectorAll("[data-paid]").forEach(b => b.onclick = () => act("reservation_paid", { id: b.dataset.paid, paid: b.dataset.to === "1" }, b.dataset.to === "1" ? "Marked paid. Select the guest and press Email selected to send a confirmation." : "Marked not paid."));
   $("bremove").onclick = async () => {
     if (!confirm("Remove " + S.picked.size + " guest(s)? Their links will stop working and their replies are deleted. This can't be undone.")) return;
     await act("guests_remove", { ids: [...S.picked] }, "Removed.");
@@ -197,6 +200,7 @@ function bulk(op, extra) {
 }
 const eventChecks = picked => `<div class="checks">${EVENTS.map(e => `<label><input type="checkbox" name="events" value="${esc(e.id)}" ${picked.includes(e.id) ? "checked" : ""}> ${esc(e.name)}${e.priv ? ` <span class="muted">(invitation only, hidden from everyone else)</span>` : ""}</label>`).join("") || `<span class="muted">No activities in site-content.js yet.</span>`}</div>`;
 const lodgingSelect = cur => `<select name="lodging">${Object.entries(LODGING).map(([k, l]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+const money = n => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const splitTags = s => String(s || "").split(/[,;]/).map(t => t.trim()).filter(Boolean);
 
 function openDialog(html, onSubmit) {
@@ -271,9 +275,15 @@ function renderOffers() {
   $("main").innerHTML = `<form id="offers" style="max-width:720px">
     <div class="card"><h2>Reduced-rate guests see</h2>
       <label>Description</label><textarea name="rd">${esc(r.description)}</textarea>
-      <div class="grid2"><div><label>Price</label><input type="text" name="rp" value="${esc(r.price)}"></div><div><label>Pay by</label><input type="text" name="rb" value="${esc(r.payBy)}"></div></div>
-      <label>Standard payment link</label><input type="url" name="rl" value="${esc(r.paymentLink)}" placeholder="https://">
-      <p class="muted">A page hosted by your payment provider. A guest's own payment link, if you set one, replaces this for them.</p></div>
+      <div class="grid2"><div><label>Price, in words (optional)</label><input type="text" name="rp" value="${esc(r.price)}"></div><div><label>Pay by</label><input type="text" name="rb" value="${esc(r.payBy)}"></div></div>
+      <h2 style="margin-top:22px">Room reservations</h2>
+      <p class="muted">Fill in the nightly rate and the nights to let reduced-rate guests pick their nights and reserve on their Lodging page. Leave either empty to switch reservations off.</p>
+      <div class="grid2"><div><label>Nightly rate, in dollars</label><input type="text" name="rn" inputmode="decimal" value="${r.nightlyRate || ""}"></div>
+      <div><label>Nights on offer, one per line</label><textarea name="rnights" placeholder="Thursday, June 17&#10;Friday, June 18&#10;Saturday, June 19">${esc(r.nights.join("\n"))}</textarea></div></div>
+      <div class="grid2"><div><label>Venmo username</label><input type="text" name="rv" value="${esc(r.venmo)}" placeholder="without the @"></div>
+      <div><label>Zelle email or phone</label><input type="text" name="rz" value="${esc(r.zelle)}"></div></div>
+      <label>Other payment link (optional)</label><input type="url" name="rl" value="${esc(r.paymentLink)}" placeholder="https://">
+      <p class="muted">A page hosted by your payment provider. A guest's own payment link, if you set one, replaces this for them. Venmo and Zelle can't tell the site that money arrived, so you press "Mark paid" on the Guests tab.</p></div>
     <div class="card"><h2>Hosted guests see</h2>
       <label>Description</label><textarea name="hd">${esc(h.description)}</textarea>
       <label>Reply by</label><input type="text" name="hb" value="${esc(h.replyBy)}"></div>
@@ -281,9 +291,87 @@ function renderOffers() {
     <p class="muted" style="max-width:720px">Standard guests only see the hotel list from site-content.js. Nothing on this page is ever sent to them.</p>`;
   $("offers").onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target);
-    try { await api("settings_save", { reduced: { description: f.get("rd"), price: f.get("rp"), payBy: f.get("rb"), paymentLink: f.get("rl") }, hosted: { description: f.get("hd"), replyBy: f.get("hb") } }); S.msg = "Saved."; renderOffers(); }
+    try { await api("settings_save", { reduced: { description: f.get("rd"), price: f.get("rp"), payBy: f.get("rb"), paymentLink: f.get("rl"), nightlyRate: String(f.get("rn")).replace(/[$,\s]/g, ""), nights: String(f.get("rnights")).split(/\r?\n/), venmo: f.get("rv"), zelle: f.get("rz") }, hosted: { description: f.get("hd"), replyBy: f.get("hb") } }); S.msg = "Saved."; renderOffers(); }
     catch (ex) { $("omsg").className = "msg err"; $("omsg").textContent = ex.message; }
   };
+}
+
+/* ---------- email ---------- */
+const TEMPLATES = {
+  link: { label: "Their personal link", subject: "Save the date: Nate & Kerry, June 18, 2027",
+    body: "Dear {first},\n\nWe're getting married on Friday, June 18, 2027 at the Crane Estate in Ipswich, Massachusetts, and we'd love for you to be there.\n\nThis is your personal page, with the schedule and everything else as we add it:\n{link}\n\nNate & Kerry" },
+  pay: { label: "Room payment details", subject: "Your room for our wedding",
+    body: "Dear {first},\n\nThank you for reserving a room.\n\nNights: {nights}\nTotal: {total}\n\nYou can pay by Venmo (@{venmo}) or Zelle ({zelle}). Please pay by {payby}.\n\nYour page: {link}\n\nNate & Kerry" },
+  paid: { label: "Payment received", subject: "We got your room payment",
+    body: "Dear {first},\n\nWe received your payment of {total} for {nights}. Your room is confirmed.\n\nNate & Kerry" },
+  blank: { label: "Blank", subject: "", body: "Dear {first},\n\n\n\nNate & Kerry" },
+};
+const fillSample = (t, g) => t.replace(/\{(\w+)\}/g, (m, k) => ({ first: g.first, last: g.last, name: nameOf(g), link: linkFor(g),
+  nights: g.reservation ? g.reservation.nights.join(", ") : "", total: g.reservation ? money(g.reservation.total) : "",
+  venmo: S.settings.reduced.venmo, zelle: S.settings.reduced.zelle, payby: S.settings.reduced.payBy })[k] ?? m);
+
+// Step 1: write the email. Step 2 (confirmSend) is the confirmation popup that asks for the admin password.
+function emailDialog(ids, draft) {
+  if (!S.settings.mail.ready) { alert("Set up the mailbox in the Email tab first."); return; }
+  const guests = S.guests.filter(g => ids.includes(g.id)), withEmail = guests.filter(g => g.email);
+  if (!withEmail.length) { alert("None of the selected guests has an email address."); return; }
+  const d = draft || { template: "link", ...TEMPLATES.link };
+  openDialog(`<h2>Email ${withEmail.length} guest${withEmail.length > 1 ? "s" : ""}</h2>
+    ${guests.length > withEmail.length ? `<p class="muted">${guests.length - withEmail.length} selected guest(s) have no email address and will be skipped.</p>` : ""}
+    <label>Start from</label><select name="template" id="tpl">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}" ${d.template === k ? "selected" : ""}>${t.label}</option>`).join("")}</select>
+    <label>Subject</label><input type="text" name="subject" id="esub" value="${esc(d.subject)}" required>
+    <label>Message</label><textarea name="body" id="ebody" style="min-height:220px" required>${esc(d.body)}</textarea>
+    <p class="muted">Filled in for each guest: <code>{first}</code> <code>{last}</code> <code>{link}</code> <code>{nights}</code> <code>{total}</code> <code>{venmo}</code> <code>{zelle}</code> <code>{payby}</code></p>
+    <div class="actions"><button class="b q" data-cancel>Cancel</button><button class="b">Review and send</button></div>`,
+    async f => { setTimeout(() => confirmSend({ ids: withEmail.map(g => g.id), template: f.get("template"), subject: f.get("subject"), body: f.get("body") }), 0); });
+  $("tpl").onchange = e => { $("esub").value = TEMPLATES[e.target.value].subject; $("ebody").value = TEMPLATES[e.target.value].body; };
+}
+
+function confirmSend(job) {
+  const guests = job.testTo ? [] : S.guests.filter(g => job.ids.includes(g.id));
+  const sample = guests[0] || { first: "Test", last: "Guest", token: "example", reservation: null };
+  const n = job.testTo ? 1 : guests.length;
+  openDialog(`<h2>Send ${n} email${n > 1 ? "s" : ""}?</h2>
+    <p><strong>To:</strong> ${job.testTo ? esc(job.testTo) : esc(guests.slice(0, 12).map(nameOf).join(", ")) + (guests.length > 12 ? ` and ${guests.length - 12} more` : "")}</p>
+    <p><strong>From:</strong> ${esc(S.settings.mail.fromName)} &lt;${esc(S.settings.mail.fromEmail)}&gt;</p>
+    <p><strong>Subject:</strong> ${esc(fillSample(job.subject, sample))}</p>
+    <div class="card" style="background:#eef3f4;white-space:pre-wrap;max-height:220px;overflow:auto;margin:0">${esc(fillSample(job.body, sample))}</div>
+    ${n > 1 ? `<p class="muted">Shown as ${esc(nameOf(sample))} will get it. Each guest gets their own name and link.</p>` : ""}
+    <label>Your admin password, to confirm</label><input type="password" name="password" autocomplete="current-password" required>
+    <p class="muted">Emails can't be unsent.</p>
+    <div class="actions"><button class="b q" data-cancel>${job.testTo ? "Cancel" : "Back"}</button><button class="b d">Send ${n} email${n > 1 ? "s" : ""}</button></div>`,
+    async f => {
+      const d = await api("email_send", { ids: job.ids || [], testTo: job.testTo || "", subject: job.subject, body: job.body, password: f.get("password"), confirmed: true });
+      S.msg = `Sent ${d.sent}.` + (d.failed.length ? ` Failed: ${d.failed.join("; ")}.` : "") + (d.skipped.length ? ` Skipped (no email): ${d.skipped.join(", ")}.` : "");
+    });
+  if (!job.testTo) $("dlg").querySelector("[data-cancel]").onclick = e => { e.preventDefault(); $("dlg").close(); emailDialog(job.ids, job); };
+}
+
+function renderEmail() {
+  const m = S.settings.mail;
+  $("main").innerHTML = `<div style="max-width:640px">
+    <form class="card" id="mailform"><h2>Mailbox the site sends from</h2>
+      <p class="muted">The site never emails anyone on its own. Every send starts from the Guests tab (select guests, then "Email selected"), shows you exactly what will go out, and asks for your admin password.</p>
+      <div class="grid2"><div><label>Mail server (SMTP)</label><input type="text" name="host" value="${esc(m.host)}" placeholder="smtp.example.com"></div>
+      <div><label>Port</label><input type="text" name="port" inputmode="numeric" value="${esc(m.port)}"></div></div>
+      <div class="grid2"><div><label>Mailbox username</label><input type="text" name="username" value="${esc(m.username)}" autocomplete="off"></div>
+      <div><label>Mailbox password</label><input type="password" name="password" autocomplete="new-password" placeholder="${m.hasPassword ? "saved; leave blank to keep it" : ""}"></div></div>
+      <div class="grid2"><div><label>From name</label><input type="text" name="fromName" value="${esc(m.fromName)}"></div>
+      <div><label>From address</label><input type="email" name="fromEmail" value="${esc(m.fromEmail)}"></div></div>
+      <label>Replies go to (optional)</label><input type="email" name="replyTo" value="${esc(m.replyTo)}">
+      <p class="muted">Port 465 or 587. The mailbox password is stored on the server and never shown again here.</p>
+      <div class="actions"><button class="b">Save mailbox</button></div></form>
+    <form class="card" id="testform"><h2>Send a test email</h2>
+      <label>Send it to</label><input type="email" name="to" required>
+      <div class="actions"><button class="b q" ${m.ready ? "" : "disabled"}>Send a test</button></div>
+      ${m.ready ? "" : `<p class="muted">Save a mail server and From address first.</p>`}</form>
+    <div class="msg ${S.msg ? "ok" : "err"}" id="emsg" role="status">${esc(S.msg)}</div></div>`;
+  $("mailform").onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    try { await api("mail_save", { mail: Object.fromEntries(f) }); S.msg = "Mailbox saved."; renderEmail(); }
+    catch (ex) { $("emsg").className = "msg err"; $("emsg").textContent = ex.message; }
+  };
+  $("testform").onsubmit = e => { e.preventDefault(); confirmSend({ testTo: new FormData(e.target).get("to"), subject: "Test from the wedding site", body: "This is a test email from the wedding site's admin page.\n\nIf you can read this, sending works." }); };
 }
 
 /* ---------- admins ---------- */

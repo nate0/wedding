@@ -37,18 +37,27 @@ function with_lock(callable $fn) {
     try { return $fn(); } finally { flock($h, LOCK_UN); fclose($h); }
 }
 
+function settings_defaults(): array {
+    return [
+        // nightlyRate + nights turn on room reservations for reduced-rate guests
+        'reduced' => ['description' => '', 'price' => '', 'nightlyRate' => 0, 'nights' => [], 'payBy' => '',
+                      'venmo' => '', 'zelle' => '', 'paymentLink' => ''],
+        'hosted'  => ['description' => '', 'replyBy' => ''],
+        'mail'    => ['host' => '', 'port' => 465, 'username' => '', 'password' => '',
+                      'fromName' => 'Nate & Kerry', 'fromEmail' => '', 'replyTo' => ''],
+    ];
+}
 function settings(): array {
     $s = read_data('settings');
     if (empty($s['secret'])) {
-        $s += [
-            'reduced' => ['description' => '', 'price' => '', 'payBy' => '', 'paymentLink' => ''],
-            'hosted'  => ['description' => '', 'replyBy' => ''],
-        ];
         $s['secret'] = bin2hex(random_bytes(32));
         write_data('settings', $s);
     }
+    $d = settings_defaults();
+    foreach ($d as $k => $v) $s[$k] = array_merge($v, is_array($s[$k] ?? null) ? $s[$k] : []);
     return $s;
 }
+function reservations_open(array $s): bool { return $s['reduced']['nightlyRate'] > 0 && count($s['reduced']['nights']) > 0; }
 
 /** The guest's private link code: a keyed hash of their name, so it can't be worked out from the name alone. */
 function make_token(string $secret, string $id, string $first, string $last): string {

@@ -2,6 +2,7 @@
 // Admin endpoint. Everything except sign-in and first-time setup needs a signed-in admin.
 declare(strict_types=1);
 require __DIR__ . '/../lib.php';
+require __DIR__ . '/../mail.php';
 
 session_name('wedding_admin');
 session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict',
@@ -54,11 +55,24 @@ function clean_password($v): string {
 function full_state(): array {
     $s = settings();
     return ['guests' => array_values(read_data('guests')), 'admins' => array_keys(read_data('admins')),
-        'settings' => ['reduced' => $s['reduced'], 'hosted' => $s['hosted']],
+        'settings' => ['reduced' => $s['reduced'], 'hosted' => $s['hosted'],
+            // the mailbox password is never sent back to the browser
+            'mail' => ['password' => '', 'hasPassword' => $s['mail']['password'] !== '', 'ready' => mail_ready($s['mail'])] + $s['mail']],
         'privateEvents' => array_map(fn($e) => ['id' => $e['id'], 'name' => $e['name']], private_events())];
 }
 
-with_lock(function () use ($in, $action, $me) {
+/** Fill {first}, {link} and the other placeholders in for one guest. */
+function fill_placeholders(string $text, array $g, array $s, string $siteUrl): string {
+    $r = $g['reservation'] ?? null;
+    return strtr($text, [
+        '{first}' => $g['first'], '{last}' => $g['last'], '{name}' => trim($g['first'] . ' ' . $g['last']),
+        '{link}' => $siteUrl . '?' . $g['token'],
+        '{nights}' => $r ? implode(', ', $r['nights']) : '', '{total}' => $r ? '$' . rtrim(rtrim(number_format((float) $r['total'], 2), '0'), '.') : '',
+        '{venmo}' => $s['reduced']['venmo'], '{zelle}' => $s['reduced']['zelle'], '{payby}' => $s['reduced']['payBy'],
+    ]);
+}
+
+$pending = with_lock(function () use ($in, $action, $me) {
     $admins = read_data('admins');
 
     // ---- before sign-in ----
@@ -125,14 +139,68 @@ with_lock(function () use ($in, $action, $me) {
             }
             unset($g);
             break;
+        case 'reservation_paid':
+            $found = false;
+            foreach ($guests as &$g) if ($g['id'] === (string) ($in['id'] ?? '') && !empty($g['reservation'])) {
+                $g['reservation']['paid'] = !empty($in['paid']);
+                $g['reservation']['paidAt'] = !empty($in['paid']) ? now_iso() : null;
+                $found = true;
+            }
+            unset($g);
+            if (!$found) fail(404, 'That guest has no reservation.');
+            break;
+        case 'mail_save':
+            $m = $in['mail'] ?? [];
+            $from = str_in($m['fromEmail'] ?? '', 200); $reply = str_in($m['replyTo'] ?? '', 200);
+            foreach ([$from, $reply] as $addr) if ($addr !== '' && !filter_var($addr, FILTER_VALIDATE_EMAIL)) fail(400, "\"$addr\" is not a valid email address.");
+            $host = str_in($m['host'] ?? '', 200);
+            if ($host !== '' && !preg_match('/^[A-Za-z0-9.-]+$/', $host)) fail(400, 'The mail server name looks wrong. It is usually something like smtp.example.com.');
+            $port = (int) ($m['port'] ?? 465);
+            if ($port < 1 || $port > 65535) fail(400, 'The port is a number, usually 465 or 587.');
+            $pw = is_string($m['password'] ?? null) ? $m['password'] : '';
+            $s['mail'] = ['host' => $host, 'port' => $port, 'username' => str_in($m['username'] ?? '', 200),
+                'password' => $pw !== '' ? $pw : $s['mail']['password'],          // blank keeps the saved one
+                'fromName' => str_in($m['fromName'] ?? '', 100), 'fromEmail' => $from, 'replyTo' => $reply];
+            write_data('settings', array_intersect_key($s, array_flip(['secret', 'reduced', 'hosted', 'mail'])));
+            json_out(['ok' => true] + full_state());
+        case 'email_send':
+            // Every send needs the admin's password again, on top of being signed in.
+            if (throttle_hit('emailpw', 8, 900, false)) fail(429, 'Too many wrong passwords. Wait 15 minutes and try again.');
+            if (!password_verify((string) ($in['password'] ?? ''), $admins[$me]['hash'])) { throttle_hit('emailpw', 8, 900); fail(401, 'That is not your admin password. Nothing was sent.'); }
+            if (empty($in['confirmed'])) fail(400, 'Confirm the send first.');
+            if (!mail_ready($s['mail'])) fail(400, 'Set up the mailbox in the Email tab first.');
+            $subject = str_in($in['subject'] ?? '', 200); $text = is_string($in['body'] ?? null) ? mb_substr($in['body'], 0, 20000) : '';
+            if ($subject === '' || trim($text) === '') fail(400, 'The email needs a subject and a message.');
+            $siteUrl = 'https://' . preg_replace('/[^A-Za-z0-9.:-]/', '', $_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/admin/api.php')), '/') . '/';
+            $messages = []; $skipped = [];
+            $testTo = str_in($in['testTo'] ?? '', 200);
+            if ($testTo !== '') {
+                if (!filter_var($testTo, FILTER_VALIDATE_EMAIL)) fail(400, 'The test address is not a valid email address.');
+                $sample = ['first' => 'Test', 'last' => 'Guest', 'token' => 'example', 'reservation' => null];
+                $messages[] = ['id' => '', 'name' => $testTo, 'to' => $testTo, 'subject' => fill_placeholders($subject, $sample, $s, $siteUrl), 'body' => fill_placeholders($text, $sample, $s, $siteUrl)];
+            } else {
+                foreach ($guests as $g) {
+                    if (!in_array($g['id'], $ids, true)) continue;
+                    $name = trim($g['first'] . ' ' . $g['last']);
+                    if (!filter_var($g['email'], FILTER_VALIDATE_EMAIL)) { $skipped[] = $name; continue; }
+                    $messages[] = ['id' => $g['id'], 'name' => $name, 'to' => $g['email'], 'subject' => fill_placeholders($subject, $g, $s, $siteUrl), 'body' => fill_placeholders($text, $g, $s, $siteUrl)];
+                }
+                if (count($messages) > 300) fail(400, 'Send to at most 300 guests at a time.');
+            }
+            if (!$messages) fail(400, 'None of the selected guests has an email address.');
+            return ['messages' => $messages, 'skipped' => $skipped, 'mail' => $s['mail'], 'subject' => $subject, 'by' => $me];   // sent below, outside the lock
         case 'settings_save':
             $r = $in['reduced'] ?? []; $h = $in['hosted'] ?? [];
             $link = str_in($r['paymentLink'] ?? '', 500);
             if ($link !== '' && !preg_match('#^https://#i', $link)) fail(400, 'Payment links must start with https://');
+            $nights = [];
+            foreach (is_array($r['nights'] ?? null) ? $r['nights'] : [] as $n) { $n = str_in($n, 60); if ($n !== '' && !in_array($n, $nights, true) && count($nights) < 14) $nights[] = $n; }
             $s['reduced'] = ['description' => str_in($r['description'] ?? '', 2000), 'price' => str_in($r['price'] ?? '', 200),
-                'payBy' => str_in($r['payBy'] ?? '', 200), 'paymentLink' => $link];
+                'nightlyRate' => max(0, round((float) ($r['nightlyRate'] ?? 0), 2)), 'nights' => $nights,
+                'payBy' => str_in($r['payBy'] ?? '', 200), 'venmo' => ltrim(str_in($r['venmo'] ?? '', 60), '@'),
+                'zelle' => str_in($r['zelle'] ?? '', 120), 'paymentLink' => $link];
             $s['hosted'] = ['description' => str_in($h['description'] ?? '', 2000), 'replyBy' => str_in($h['replyBy'] ?? '', 200)];
-            write_data('settings', $s);
+            write_data('settings', array_intersect_key($s, array_flip(['secret', 'reduced', 'hosted', 'mail'])));
             json_out(['ok' => true] + full_state());
         case 'admin_add':
             $u = clean_username($in['username'] ?? '');
@@ -157,3 +225,24 @@ with_lock(function () use ($in, $action, $me) {
     write_data('guests', $guests);
     json_out(['ok' => true] + full_state());
 });
+
+// ---- sending email: outside the lock, so a slow mail server never blocks guests ----
+if (is_array($pending)) {
+    try { $results = smtp_send($pending['mail'], $pending['messages']); }
+    catch (RuntimeException $e) { fail(502, $e->getMessage() . ' Nothing was sent.'); }
+    $sent = []; $failed = [];
+    foreach ($pending['messages'] as $i => $m) {
+        if ($results[$i]['ok']) $sent[$m['id']] = $m['name'];
+        else $failed[] = $m['name'] . ': ' . $results[$i]['error'];
+    }
+    with_lock(function () use ($sent, $pending) {
+        $guests = read_data('guests');
+        foreach ($guests as &$g) if (isset($sent[$g['id']])) {
+            $g['emails'] = array_slice(array_merge($g['emails'] ?? [], [['at' => now_iso(), 'subject' => $pending['subject'], 'by' => $pending['by']]]), -20);
+        }
+        unset($g);
+        write_data('guests', $guests);
+    });
+    json_out(['ok' => true, 'sent' => count($sent), 'failed' => $failed, 'skipped' => $pending['skipped']] + full_state());
+}
+

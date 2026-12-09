@@ -19,6 +19,8 @@ function public_view(array $g, array $s): array {
         $out['offer'] = $s['reduced'];
         if (!empty($g['payLink'])) $out['offer']['paymentLink'] = $g['payLink'];
         $out['offer']['note'] = $g['payNote'] ?? '';
+        $out['offer']['canReserve'] = reservations_open($s);
+        $out['reservation'] = $g['reservation'] ?? null;
     } elseif ($g['lodging'] === 'hosted') {
         $out['offer'] = $s['hosted'];
         $out['hosted'] = $g['hosted'] ?? null;
@@ -53,6 +55,17 @@ with_lock(function () use ($action, $in, $token) {
         $answers = [];
         foreach ($g['events'] as $e) $answers[$e] = !empty($in['answers'][$e]);
         $g['rsvp'] = ['answers' => $answers, 'notes' => str_in($in['notes'] ?? '', 1000), 'at' => now_iso()];
+        write_data('guests', $guests);
+        json_out(['ok' => true, 'guest' => public_view($g, $s)]);
+    }
+    if ($action === 'reserve') {
+        if ($g['lodging'] !== 'reduced' || !reservations_open($s)) fail(403, 'Not available for this invitation.');
+        if (!empty($g['reservation']['paid'])) fail(409, 'Your room is already paid for. Email us if you need to change it.');
+        $picked = is_array($in['nights'] ?? null) ? $in['nights'] : [];
+        $nights = array_values(array_filter($s['reduced']['nights'], fn($n) => in_array($n, $picked, true)));
+        if (!$nights) unset($g['reservation']);       // unticking every night cancels the reservation
+        else $g['reservation'] = ['nights' => $nights, 'rate' => $s['reduced']['nightlyRate'],
+            'total' => round($s['reduced']['nightlyRate'] * count($nights), 2), 'paid' => false, 'at' => now_iso()];
         write_data('guests', $guests);
         json_out(['ok' => true, 'guest' => public_view($g, $s)]);
     }

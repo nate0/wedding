@@ -58,6 +58,7 @@
   main { max-width: 1120px; margin: 0 auto; padding: clamp(28px, 6vw, 72px) clamp(16px, 4vw, 48px); }
   section[role="tabpanel"][hidden] { display: none; }
   .panel ul { margin: 0.7em 0 0; padding-left: 1.2em; } .panel li { margin: 0.25em 0; }
+  .pay-how { background: var(--mist); border-radius: 8px; padding: 14px 18px; margin-top: 12px; } .pay-how p { margin: 0.6em 0; }
   .lede { font-size: 1.15rem; color: var(--ink-soft); margin-bottom: 2em; }
 
   /* ---------- home ---------- */
@@ -253,6 +254,7 @@ function renderHome() {
     </div>`;
 }
 
+const money = n => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const whenWhere = e => [e.day, e.time, e.where].filter(Boolean).map(esc).join(", ");
 
 function renderSchedule() {
@@ -295,11 +297,26 @@ function renderLodging() {
   const g = state.guest, o = g.offer || {};
   let extra = "";
   if (g.lodging === "reduced") {
+    const r = g.reservation, payLink = /^https:\/\//i.test(o.paymentLink || "") ? `<a class="btn pay" href="${esc(o.paymentLink)}" target="_blank" rel="noopener">Pay online</a>` : "";
+    const howToPay = `<div class="pay-how"><strong>How to pay</strong><ul>
+        ${o.venmo ? `<li>Venmo: <a href="https://venmo.com/u/${encodeURIComponent(o.venmo)}" target="_blank" rel="noopener">@${esc(o.venmo)}</a></li>` : ""}
+        ${o.zelle ? `<li>Zelle: ${esc(o.zelle)}</li>` : ""}
+        ${!o.venmo && !o.zelle && !payLink ? `<li>We'll send payment details soon.</li>` : ""}
+      </ul>${o.payBy ? `<p>Please pay by ${esc(o.payBy)}.</p>` : ""}${payLink}</div>`;
     extra = `<div class="panel offer"><h3>Reduced-rate rooms</h3>
       ${o.description ? `<p>${esc(o.description)}</p>` : ""}
-      ${o.price ? `<p><strong>${esc(o.price)}</strong>${o.payBy ? `. Pay by ${esc(o.payBy)} to hold your room.` : ""}</p>` : ""}
+      ${o.price ? `<p><strong>${esc(o.price)}</strong></p>` : ""}
       ${o.note ? `<p>${esc(o.note)}</p>` : ""}
-      ${/^https:\/\//i.test(o.paymentLink || "") ? `<a class="btn pay" href="${esc(o.paymentLink)}" target="_blank" rel="noopener">Pay for my room</a>` : `<p style="color:var(--ink-soft)">We'll send payment details soon.</p>`}
+      ${!o.canReserve ? (o.payBy ? `<p>Pay by ${esc(o.payBy)} to hold your room.</p>` : "") + (payLink || `<p style="color:var(--ink-soft)">We'll send payment details soon.</p>`)
+      : r && r.paid ? `<p class="ok" style="margin-top:0">Your room is reserved and paid for. Thank you!</p><p>${esc(r.nights.join(", "))}. Total paid: ${money(r.total)}.</p>`
+      : `<form id="reserveform">
+          <p><strong>${money(o.nightlyRate)} per night.</strong> Which nights would you like?</p>
+          <div class="choice" style="flex-direction:column;gap:10px">${o.nights.map(n => `<label><input type="checkbox" name="nights" value="${esc(n)}" ${r && r.nights.includes(n) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div>
+          <p id="resv-total" style="margin:14px 0"></p>
+          <button class="btn">${r ? "Update my nights" : "Reserve my room"}</button>
+          <div class="ok" role="status" hidden></div><div class="err" role="alert" hidden></div>
+        </form>
+        ${r ? `<p style="margin-top:18px">Reserved: ${esc(r.nights.join(", "))}. <strong>Total: ${money(r.total)}</strong></p>${howToPay}` : ""}`}
     </div>`;
   }
   if (g.lodging === "hosted") {
@@ -320,6 +337,11 @@ function renderLodging() {
       </form></div>`;
   }
   el.innerHTML = `<h2>Lodging</h2>${hello()}${extra}${hotelList()}`;
+  const rf = $("reserveform");
+  if (rf) {
+    const show = () => { const n = rf.querySelectorAll("input[name=nights]:checked").length; $("resv-total").textContent = n ? `${n} night${n > 1 ? "s" : ""}: ${money(n * o.nightlyRate)}` : "No nights picked."; };
+    rf.addEventListener("change", show); show();
+  }
 }
 
 function renderRsvp() {
@@ -389,6 +411,14 @@ document.addEventListener("submit", async e => {
       state.guest.events.forEach(id => answers[id] = data.get(id) === "yes");
       state.guest = (await call("rsvp", { t: state.code, answers, notes: data.get("notes") })).guest;
       ok.hidden = false;
+    } else if (f.id === "reserveform") {
+      const nights = data.getAll("nights"), had = !!state.guest.reservation;
+      if (!nights.length && !had) throw new Error("Pick at least one night.");
+      state.guest = (await call("reserve", { t: state.code, nights })).guest;
+      renderLodging();
+      const note = $("p-lodging").querySelector(".offer .ok");
+      if (note) { note.textContent = nights.length ? "Reserved. Payment details are below." : "Reservation cancelled."; note.hidden = false; }
+      return;
     } else if (f.id === "hostedform") {
       state.guest = (await call("hosted", { t: state.code, accept: data.get("accept"), nights: data.get("nights") })).guest;
       ok.hidden = false;

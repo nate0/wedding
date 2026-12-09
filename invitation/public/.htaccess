@@ -3,7 +3,7 @@ RewriteEngine On
 RewriteRule ^index$ index.html [L,QSA]
 
 # Never serve the server-side helpers or the data folder directly
-<FilesMatch "^(lib|private-content)\.php$">
+<FilesMatch "^(lib|mail|private-content)\.php$">
   Require all denied
 </FilesMatch>
 RewriteRule ^data/ - [F,L]

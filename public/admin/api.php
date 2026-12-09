@@ -48,7 +48,7 @@ function clean_username($v): string {
     return $u;
 }
 function clean_password($v): string {
-    if (!is_string($v) || strlen($v) < 10) fail(400, 'Passwords need at least 10 characters.');
+    if (!is_string($v) || strlen($v) < 6) fail(400, 'Passwords need at least 6 characters.');
     return password_hash($v, PASSWORD_DEFAULT);
 }
 function full_state(): array {

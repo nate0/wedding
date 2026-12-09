@@ -34,14 +34,14 @@ const SITE = {
         details: "Buses leave the venue for Gloucester and Boston at 11:30 pm." },
     ]},
     { day: "Saturday, June 19", events: [
-      { id: "brunch", time: "10 am \u2013 1 pm", name: "Brunch", where: "[location]",
-        details: "We will have brunch starting at 10 am at [location], running until at least 1 pm." },
+      { id: "brunch", time: "10 am \u2013 1 pm", name: "Brunch", where: "The Edgemoor Estate",
+        details: "We will have brunch starting at 10 am at the Edgemoor Estate, running until at least 1 pm." },
       { id: "beach", time: "12 pm \u2013 12 am", name: "Beach party", where: "Good Harbor Beach, Gloucester",
         details: "Our base of operations is the Inn at Good Harbor Beach, 1 Salt Island Road, Gloucester." },
     ]},
     { day: "Sunday, June 20", events: [
-      { id: "conference", time: "10 am \u2013 4 pm", name: "Conference on Beauty and Love", where: "[location]",
-        details: "[Location.] [A summary of the conference.]" },
+      { id: "conference", time: "10 am \u2013 4 pm", name: "Conference on Beauty and Love", where: "The Edgemoor Estate",
+        details: "The conference will be held at the Edgemoor Estate." },
     ]},
   ],
 

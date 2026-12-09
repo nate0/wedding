@@ -299,12 +299,12 @@ function renderOffers() {
 /* ---------- email ---------- */
 const TEMPLATES = {
   link: { label: "Their personal link", subject: "Save the date: Nate & Kerry, June 18, 2027",
-    body: "Dear {first},\n\nWe're getting married on Friday, June 18, 2027 at the Crane Estate in Ipswich, Massachusetts, and we'd love for you to be there.\n\nThis is your personal page, with the schedule and everything else as we add it:\n{link}\n\nNate & Kerry" },
+    body: "Dear {first},\n\nWe're getting married on Friday, June 18, 2027 at the Crane Estate in Ipswich, Massachusetts, and we'd love for you to be there.\n\nThis is your personal page, with the schedule and everything else as we add it:\n{link}\n\nNate Ackerman and Kerry Brogan" },
   pay: { label: "Room payment details", subject: "Your room for our wedding",
-    body: "Dear {first},\n\nThank you for reserving a room.\n\nNights: {nights}\nTotal: {total}\n\nYou can pay by Venmo (@{venmo}) or Zelle ({zelle}). Please pay by {payby}.\n\nYour page: {link}\n\nNate & Kerry" },
+    body: "Dear {first},\n\nThank you for reserving a room.\n\nNights: {nights}\nTotal: {total}\n\nYou can pay by Venmo (@{venmo}) or Zelle ({zelle}). Please pay by {payby}.\n\nYour page: {link}\n\nNate Ackerman and Kerry Brogan" },
   paid: { label: "Payment received", subject: "We got your room payment",
-    body: "Dear {first},\n\nWe received your payment of {total} for {nights}. Your room is confirmed.\n\nNate & Kerry" },
-  blank: { label: "Blank", subject: "", body: "Dear {first},\n\n\n\nNate & Kerry" },
+    body: "Dear {first},\n\nWe received your payment of {total} for {nights}. Your room is confirmed.\n\nNate Ackerman and Kerry Brogan" },
+  blank: { label: "Blank", subject: "", body: "Dear {first},\n\n\n\nNate Ackerman and Kerry Brogan" },
 };
 const fillSample = (t, g) => t.replace(/\{(\w+)\}/g, (m, k) => ({ first: g.first, last: g.last, name: nameOf(g), link: linkFor(g),
   nights: g.reservation ? g.reservation.nights.join(", ") : "", total: g.reservation ? money(g.reservation.total) : "",

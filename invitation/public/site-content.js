@@ -14,7 +14,7 @@ const SITE = {
   title: "Nate and Kerry’s wedding",       // the heading on the home page
   date: "Friday, June 18, 2027",
   place: "The Crane Estate, Ipswich, Massachusetts",
-  heroPhoto: "",                       // e.g. "photos/us.jpg"
+  heroPhoto: "photos/us.jpg",                       // e.g. "photos/us.jpg"
   contactEmail: "nateandkerry.ackerman@gmail.com",
 
   // The schedule EVERYONE sees. Invitation-only activities live in private-content.php

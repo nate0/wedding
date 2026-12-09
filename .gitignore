@@ -1,3 +1,3 @@
 # Guest data lives only on the server
-public/data/
+invitation/public/data/
 .DS_Store

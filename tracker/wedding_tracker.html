@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wedding Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💍</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Spectral:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f3ee; --card:#fffdf9; --ink:#2b2a27; --muted:#7c776d; --line:#ddd6c9;
+  --accent:#3f6b63; --accent-ink:#fff; --warn:#a8552c; --warn-bg:#fbeee5;
+  --all:#3f6b63; --partial:#a98a3a; --none:#8a8479;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Spectral,Georgia,serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+h1{font:600 26px/1 "Cormorant Garamond",Georgia,serif;margin:0;letter-spacing:.01em}
+h2{font:600 22px/1.2 "Cormorant Garamond",Georgia,serif;margin:0 0 4px}
+h3{font:600 18px/1.2 "Cormorant Garamond",Georgia,serif;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:6px 10px;font:inherit;color:var(--muted);cursor:pointer}
+nav button.on{color:var(--ink);border-color:var(--accent)}
+main{padding:20px 22px 60px}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+button.btn{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);background:var(--card);border-radius:6px;cursor:pointer;color:var(--ink)}
+button.btn:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px}
+button.x:hover{color:var(--warn)}
+input,select,textarea{font:inherit;font-size:14px;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);max-width:100%}
+input[type=number]{width:74px}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--ink)}
+th{font-weight:600;font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:#faf7f1}
+tr:last-child td{border-bottom:0}
+/* the remove button stays in view at the right edge however far the table is scrolled */
+td.del,th.del{position:sticky;right:0;background:var(--card);box-shadow:-6px 0 6px -6px rgba(0,0,0,.18);width:1%;text-align:center}
+th.del{background:#faf7f1}
+td input[type=text]{width:100%;min-width:120px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.grow{flex:1}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+.badge{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;color:#fff;vertical-align:1px}
+.b-all{background:var(--all)} .b-partial{background:var(--partial)} .b-none{background:var(--none)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card.off{opacity:.55}
+.card ul{list-style:none;margin:8px 0 0;padding:0}
+.card li{display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px dotted var(--line)}
+.card li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{color:var(--muted);font-size:13px}
+.warn{background:var(--warn-bg);border:1px solid #e6c4ae;color:var(--warn);border-radius:8px;padding:9px 13px;margin:0 0 12px;font-size:14px}
+.warn ul{margin:4px 0 0 18px;padding:0}
+.stats{display:flex;flex-wrap:wrap;gap:22px;margin:0 0 14px}
+.stat b{display:block;font:600 24px/1.1 "Cormorant Garamond",Georgia,serif}
+.stat span{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+details{margin:12px 0}
+summary{cursor:pointer;color:var(--accent)}
+.two{display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1.15fr);gap:20px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+button.btn:disabled{opacity:.5;cursor:default}
+#build{position:fixed;right:8px;bottom:6px;font:11px ui-monospace,Menlo,monospace;color:var(--muted);opacity:.8}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+#toast.act{pointer-events:auto}
+#notice{padding:0 22px}
+#notice .box{margin-top:14px;background:var(--warn-bg);border:1px solid #e6c4ae;border-radius:8px;padding:10px 14px;color:var(--ink)}
+#notice .box b{color:var(--warn)}
+#notice pre{margin:8px 0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.45 ui-monospace,Menlo,monospace;max-height:260px;overflow:auto;user-select:text}
+#toast button{font:inherit;margin-left:10px;background:none;border:0;color:#f3d9a4;text-decoration:underline;cursor:pointer;padding:0}
+.fileui{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.fileui .ok{color:var(--accent)} .fileui .bad{color:var(--warn);font-weight:600}
+.fileui button.btn{font-size:13px;padding:4px 9px}
+.dist td input{width:70px}
+.dist td.self{background:#f1ede4}
+@media(max-width:700px){header{padding:10px 12px}main{padding:14px 12px 60px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Wedding Tracker</h1>
+  <nav id="nav"></nav>
+  <span id="fileUI" class="fileui"></span>
+</header>
+<div id="notice"></div>
+<main id="main"></main>
+<div id="toast"></div>
+<div id="build">wedding-tracker v27 · 2026-11-21</div>
+<input type="file" id="filePick" accept=".json,application/json" hidden>
+
+<script>
+/*CORE-START*/
+// ---------- Pure logic (no DOM) ----------
+const CONFIG = {
+  nearFactor: 0.5,     // closeness of two different places at distance 0 (same place = 1)
+  nearScaleKm: 1.0,    // distance at which "nearby" closeness falls to ~37%
+  unassignedPenalty: 1e6,
+  KM_PER_MI: 1.609344
+};
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function capacity(h){return (+h.rooms1||0)+2*(+h.rooms2||0)+3*(+h.rooms3||0)}
+function pairKey(a,b){return a<b?a+'|'+b:b+'|'+a}
+function haversineKm(a,b){
+  const R=6371,r=x=>x*Math.PI/180,dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);
+  const s=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+function hasCoords(p){return p&&p.lat!==''&&p.lng!==''&&p.lat!=null&&p.lng!=null&&isFinite(+p.lat)&&isFinite(+p.lng)}
+// Distance in km between two places: manual override first, then lat/lng, else null (unknown).
+function distKm(data,a,b){
+  if(a.id===b.id)return 0;
+  const o=(data.distances||{})[pairKey(a.id,b.id)];
+  if(o!=null&&o!==''&&isFinite(+o))return +o;
+  if(hasCoords(a)&&hasCoords(b))return haversineKm({lat:+a.lat,lng:+a.lng},{lat:+b.lat,lng:+b.lng});
+  return null;
+}
+function subsidyClass(p){return p.subsidy==='none'?0:1} // 0 = no subsidy, 1 = some (all/partial)
+// One entry (one line of the guest list) is one party: it has a head count and a room count, and always stays together.
+// By default a line is one room. Each of its rooms must be big enough for its share of the people (rooms hold 1, 2 or 3).
+function roomCount(p){return Math.max(1,Math.round(+p.rooms||1))}
+function roomSize(p){return Math.min(3,Math.ceil(partySize(p)/roomCount(p)))} // smallest room type this party can use
+const roomTotal=list=>list.reduce((s,p)=>s+roomCount(p),0);
+const numRooms=h=>(+h.rooms1||0)+(+h.rooms2||0)+(+h.rooms3||0);
+// need = [rooms wanted of size>=1 only, >=2, >=3]; supply = [1-person, 2-person, 3-person rooms]
+function roomsFit(need,sup){return need[2]<=sup[2]&&need[2]+need[1]<=sup[2]+sup[1]&&need[0]+need[1]+need[2]<=sup[0]+sup[1]+sup[2]}
+function roomNeed(list){const n=[0,0,0];for(const p of list)n[roomSize(p)-1]+=roomCount(p);return n}
+const roomSupply=h=>[+h.rooms1||0,+h.rooms2||0,+h.rooms3||0];
+function partySize(p){return Math.max(1,Math.round(+p.size||1))}
+function countNames(name){
+  // "X and Y Smith" = 2, "A, B and C" = 3, "Kate + 1" = 2, "Elliot + 2 kids" = 3; "Smith, John" and "John Leedom, Jr." = 1
+  const parts=String(name||'').split(/\s+and\s+|&|\+|\//i).filter(x=>x.trim());
+  if(parts.length<2)return 1;
+  let n=parts[0].split(',').filter(x=>x.trim()).length;
+  for(const p of parts.slice(1)){const m=p.match(/^\s*(\d+)\b/);n+=m?Math.min(20,+m[1]):1}
+  return Math.max(1,n)}
+const headcount=list=>list.reduce((s,p)=>s+partySize(p),0);
+
+// Sort people into places. Returns {assign:{personId:hotelId|null}, score, maxScore, warnings, split}
+function solve(data,seed,opts){
+  opts=Object.assign({nearFactor:CONFIG.nearFactor,nearScaleKm:CONFIG.nearScaleKm},opts||{});
+  const rnd=mulberry32(seed>>>0);
+  const people=data.people, warnings=[];
+  const fixedIds=new Set(people.map(p=>p.fixedHotel).filter(Boolean));
+  const hotels=data.hotels.filter(h=>h.active||fixedIds.has(h.id));
+  const H=hotels.length, N=people.length;
+  const hIdx=new Map(hotels.map((h,i)=>[h.id,i])), pIdx=new Map(people.map((p,i)=>[p.id,i]));
+  const sup=hotels.map(h=>h.active?roomSupply(h):[0,0,0]); // inactive places only hold people fixed there
+  const isHouse=hotels.map(h=>h.type==='house');
+  const C=hotels.map((a,i)=>hotels.map((b,j)=>{
+    if(i===j)return 1; const d=distKm(data,a,b);
+    return d==null?0:opts.nearFactor*Math.exp(-d/opts.nearScaleKm);
+  }));
+  // adjacency (duplicate edges between the same pair are summed)
+  const w=new Map(); let maxScore=0;
+  for(const e of data.edges){
+    const a=pIdx.get(e.a), b=pIdx.get(e.b), wt=+e.weight||0;
+    if(a==null||b==null||a===b||wt<=0)continue;
+    const k=a<b?a+'|'+b:b+'|'+a; w.set(k,(w.get(k)||0)+wt); maxScore+=wt;
+  }
+  const adj=people.map(()=>[]);
+  for(const [k,wt] of w){const [a,b]=k.split('|').map(Number);adj[a].push([b,wt]);adj[b].push([a,wt])}
+  const cls=people.map(subsidyClass), sz=people.map(partySize), rm=people.map(roomCount), rs=people.map(p=>roomSize(p)-1);
+  const a=new Array(N).fill(-1), fixed=new Array(N).fill(false);
+  const cnt=new Array(H).fill(0), need=hotels.map(()=>[0,0,0]), c=[new Array(H).fill(0),new Array(H).fill(0)];
+  const put=(p,h)=>{a[p]=h;if(h>=0){cnt[h]++;need[h][rs[p]]+=rm[p];c[cls[p]][h]++}};
+  const take=p=>{const h=a[p];if(h>=0){cnt[h]--;need[h][rs[p]]-=rm[p];c[cls[p]][h]--}a[p]=-1;return h};
+  const canAdd=(p,h)=>{if(isHouse[h]&&c[1-cls[p]][h]>0)return false;
+    need[h][rs[p]]+=rm[p];const ok=roomsFit(need[h],sup[h]);need[h][rs[p]]-=rm[p];return ok};
+  const gain=(p,h)=>{let g=0;for(const [q,wt] of adj[p]){const hq=a[q];if(hq>=0)g+=wt*C[h][hq]}return g};
+
+  people.forEach((p,i)=>{
+    if(!p.fixedHotel)return;
+    const h=hIdx.get(p.fixedHotel);
+    if(h==null){warnings.push(`${p.name||'(unnamed)'} is fixed to a place that no longer exists — treated as not fixed.`);return}
+    put(i,h);fixed[i]=true;
+  });
+  hotels.forEach((h,i)=>{
+    const nm=h.name||'(unnamed place)';
+    if(!h.active&&cnt[i]>0)warnings.push(`${nm} is switched off but has ${cnt[i]} guest entr${cnt[i]===1?'y':'ies'} fixed to it.`);
+    else if(!roomsFit(need[i],sup[i]))warnings.push(`${nm} does not have enough rooms of the right size for the guests fixed to it.`);
+    if(isHouse[i]&&c[0][i]>0&&c[1][i]>0)warnings.push(`${nm} is a house with fixed guests mixing "none" and subsidised — the house rule is broken by the fixed choices.`);
+  });
+
+  const free=[];for(let i=0;i<N;i++)if(!fixed[i])free.push(i);
+  // Supported guests get rooms first: full support, then partial, then none. Leaving a supported guest
+  // without a room always costs more than any gain from connections or from placing unsupported guests.
+  const pri=people.map(p=>p.subsidy==='all'?2:p.subsidy==='partial'?1:0);
+  const pen=people.map((p,i)=>[1e7,1e9,1e11][pri[i]]*sz[i]);
+  // Greedy start: by support, then most-connected first (with random jitter), each to their best feasible place.
+  const tot=adj.map(l=>l.reduce((s,x)=>s+x[1],0)), jit=people.map(()=>0.6+rnd()*0.8);
+  const order=free.slice().sort((x,y)=>pri[y]-pri[x]||tot[y]*jit[y]-tot[x]*jit[x]);
+  for(const p of order){
+    let best=-1,bg=-Infinity;
+    for(let h=0;h<H;h++){if(!canAdd(p,h))continue;const g=gain(p,h)+rnd()*0.01;if(g>bg){bg=g;best=h}}
+    if(best>=0)put(p,best);
+  }
+  // Simulated annealing over moves and swaps, keeping every hard rule satisfied.
+  const total=()=>{let s=0;for(const [k,wt] of w){const [x,y]=k.split('|').map(Number);if(a[x]>=0&&a[y]>=0)s+=wt*C[a[x]][a[y]]}return s-a.reduce((t,v,i)=>t+(v<0?pen[i]:0),0)};
+  let cur=total(), bestScore=cur, bestA=a.slice();
+  const F=free.length;
+  if(F>0&&H>0){
+    const iters=30000+600*F, maxW=Math.max(1,...[...w.values()]);
+    for(let it=0;it<iters;it++){
+      const T=maxW*0.6*Math.pow(0.002,it/iters);
+      const p=free[Math.floor(rnd()*F)], hp=a[p];
+      if(rnd()<0.5||F<2){
+        const h=Math.floor(rnd()*H); if(h===hp)continue;
+        const before=hp>=0?gain(p,hp):-pen[p];
+        take(p);
+        if(!canAdd(p,h)){
+          put(p,hp);
+          if(hp>=0)continue;
+          // p has no room and h is full: see whether p should take the room of someone already there
+          let q=-1;for(let t=0;t<8&&q<0;t++){const c=free[Math.floor(rnd()*F)];if(a[c]===h)q=c}
+          if(q<0)continue;
+          const gq=gain(q,h);take(q);
+          if(!canAdd(p,h)){put(q,h);continue}
+          const d2=gain(p,h)+pen[p]-gq-pen[q];
+          if(d2>=0||rnd()<Math.exp(d2/T)){put(p,h);cur+=d2;if(cur>bestScore+1e-9){bestScore=cur;bestA=a.slice()}}else put(q,h);
+          continue;
+        }
+        const d=gain(p,h)-before;
+        if(d>=0||rnd()<Math.exp(d/T)){put(p,h);cur+=d}else put(p,hp);
+      }else{
+        const q=free[Math.floor(rnd()*F)], hq=a[q];
+        if(q===p||hq===hp||hp<0||hq<0)continue;
+        let wpq=0;for(const [x,wt] of adj[p])if(x===q)wpq=wt;
+        const before=gain(p,hp)+gain(q,hq)-wpq*C[hp][hq];
+        take(p);take(q);
+        let ok=canAdd(p,hq);if(ok){put(p,hq);ok=canAdd(q,hp);if(!ok)take(p)}
+        if(!ok){put(p,hp);put(q,hq);continue}
+        put(q,hp);
+        const d=gain(p,hq)+gain(q,hp)-wpq*C[hp][hq]-before;
+        if(d>=0||rnd()<Math.exp(d/T)){cur+=d}else{take(p);take(q);put(p,hp);put(q,hq)}
+      }
+      if(cur>bestScore+1e-9){bestScore=cur;bestA=a.slice()}
+    }
+  }
+  const assign={};people.forEach((p,i)=>assign[p.id]=bestA[i]>=0?hotels[bestA[i]].id:null);
+  const un=bestA.reduce((t,v,i)=>t+(v<0?sz[i]:0),0);
+  if(un>0)warnings.push(`${un} ${un===1?'person':'people'} could not be placed — not enough rooms of the right size that satisfy the rules.`);
+  const big=people.filter(p=>partySize(p)>3*roomCount(p)).map(p=>p.name||'(unnamed)');
+  if(big.length)warnings.push(`More people than fit in their room${big.length===1?'':'s'} (a room holds 3 at most) — raise the room count for: ${big.slice(0,12).join('; ')}${big.length>12?' …':''}`);
+  const split=[];let score=0;
+  for(const [k,wt] of w){const [x,y]=k.split('|').map(Number);const hx=bestA[x],hy=bestA[y];
+    const cc=(hx>=0&&hy>=0)?C[hx][hy]:0; score+=wt*cc;
+    if(hx!==hy||hx<0)split.push({a:people[x].id,b:people[y].id,weight:wt,km:(hx>=0&&hy>=0)?distKm(data,hotels[hx],hotels[hy]):null});
+  }
+  split.sort((x,y)=>y.weight-x.weight);
+  return {assign,score,maxScore,warnings,split,seed};
+}
+
+// Check an arrangement against the hard rules (used for display and for tests).
+function checkRules(data,assign){
+  const out=[];
+  for(const h of data.hotels){
+    const occ=data.people.filter(p=>assign[p.id]===h.id);
+    if(!roomsFit(roomNeed(occ),roomSupply(h)))out.push(`${h.name}: not enough rooms of the right size`);
+    if(h.type==='house'&&new Set(occ.map(subsidyClass)).size>1)out.push(`${h.name}: house mixes "none" with subsidised guests`);
+  }
+  for(const p of data.people)if(p.fixedHotel&&assign[p.id]!==p.fixedHotel)out.push(`${p.name}: not in fixed place`);
+  return out;
+}
+/*CORE-END*/
+</script>
+
+<script>
+// ---------- App ----------
+const LS_KEY='weddingTracker.v1';
+const blank=()=>({version:1,people:[],hotels:[],beaches:[],edges:[],distances:{},settings:{unit:'km',nearScaleKm:1},results:[],resultIdx:-1,stale:false});
+let data=blank();
+let tab='guests', edgeFilter='', guestFilter='', listFilter='';
+let fileHandle=null, fileOK=false, writing=false, dirty=false, lastSaved=null, fileErr='';
+const hasFS=!!window.showSaveFilePicker;
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+Math.random().toString(36).slice(2,9);
+const byId=(coll,id)=>data[coll].find(x=>x.id===id);
+const nameOf=(coll,id)=>{const x=byId(coll,id);return x?(x.name||'(unnamed)'):'—'};
+let undoSnap=null, noticeText='';
+// Messages that need reading stay on the page, with selectable text and a Copy button, until dismissed.
+function notice(title,body){
+  noticeText=title+'\n'+body+'\n('+$('#build').textContent+')';
+  $('#notice').innerHTML=`<div class="box"><b>${esc(title)}</b><pre>${esc(body)}</pre><button class="btn" data-act="copyNotice">Copy message</button> <button class="btn" data-act="closeNotice">Dismiss</button></div>`;
+  window.scrollTo(0,0);
+}
+window.addEventListener('error',e=>notice('Something went wrong in the page',`${e.message}\nline ${e.lineno}:${e.colno}\n${e.error&&e.error.stack||''}`));
+window.addEventListener('unhandledrejection',e=>notice('Something went wrong in the page',String(e.reason&&e.reason.stack||e.reason)));
+function toast(m,undo){const t=$('#toast');if(/^(Could not|That is not valid|Permission)/.test(m))notice('Problem',m);t.textContent=m;if(undo)t.insertAdjacentHTML('beforeend',' <button data-act="undo">Undo</button>');t.classList.toggle('act',!!undo);t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on','act'),undo?7000:2200)}
+
+let saveT=null;
+function persist(){data.savedAt=Date.now();ensureOrder();clearTimeout(saveT);
+  if(CLOUD){if(cloud.state==='ready'){cloud.dirty=true;updateFileUI();saveT=setTimeout(cloudPush,250)}return}
+  saveT=setTimeout(()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(data))}catch(e){}writeFile()},250)}
+function loadLocal(){try{const raw=localStorage.getItem(LS_KEY);if(raw)data=normalize(JSON.parse(raw))}catch(e){}}
+function normalize(d){
+  const b=blank();d=Object.assign(b,d||{});d.settings=Object.assign(blank().settings,d.settings||{});
+  for(const k of ['people','hotels','beaches','edges','results'])if(!Array.isArray(d[k]))d[k]=[];
+  d.edges.forEach(e=>{e.weight=Math.min(100,Math.max(1,Math.round(+e.weight||1)))});
+  {const need=new Set();for(const e of d.edges)if(e.a!==e.b&&e.weight>=100){need.add(e.a);need.add(e.b)}
+   for(const id of need){if(!d.people.some(p=>p.id===id))continue;const e=d.edges.find(e=>e.a===id&&e.b===id);if(e)e.weight=100;else d.edges.push({id:'self_'+id,a:id,b:id,weight:100})}}
+  d.people.forEach(p=>{p.size=partySize(p);p.rooms=roomCount(p);p.likely=likelyOf(p);if(p.responsible==null)p.responsible=false;if(p.email==null)p.email='';if(p.list==null)p.list=''});
+  if(!d.distances||typeof d.distances!=='object')d.distances={};
+  for(const k of COLLS){d[k].forEach((x,i)=>{if(x.o==null)x.o=i+1});d[k].sort((a,b)=>a.o-b.o)}
+  return d;
+}
+const COLLS=['people','hotels','beaches','edges'];
+let orderSeq=0;
+function ensureOrder(){for(const k of COLLS)for(const x of data[k])if(x.o==null){x.o=Date.now()*1000+(orderSeq++%1000);if(CLOUD&&cloud.email&&!x.by)x.by=cloud.email}}
+// Who may change an entry: full access changes anything; partial access only what that person added.
+// (An entry with no order number yet has just been created on this screen and is about to be stamped.)
+function canEdit(o){return !restricted()||!o||o.o==null||(!!o.by&&o.by===cloud.email)}
+// Who added an entry is recorded in its `by` field but deliberately not shown on screen.
+const byCol=()=>[];
+const byCell=o=>'';
+function changed(structural){enforceSelf();if(structural)data.stale=data.results.length>0;persist();scheduleRender()}
+let renderQ=false;
+function scheduleRender(){if(renderQ)return;renderQ=true;setTimeout(()=>{renderQ=false;render()},0)}
+
+const unit=()=>data.settings.unit==='mi'?'mi':'km';
+const toUnit=km=>km==null?null:(unit()==='mi'?km/CONFIG.KM_PER_MI:km);
+const fromUnit=v=>unit()==='mi'?v*CONFIG.KM_PER_MI:v;
+const fmtD=km=>km==null?'?':(toUnit(km)<10?toUnit(km).toFixed(2):toUnit(km).toFixed(1))+' '+unit();
+const curResult=()=>data.results[data.resultIdx]||null;
+// Only guests we are responsible for are sorted into places (plus anyone pinned to a place by hand).
+const inSort=p=>!!p.responsible||!!p.fixedHotel;
+
+// ---------- Rendering ----------
+const TABS=[['guests','Guests'],['places','Hotels & houses'],['beaches','Beaches'],['distances','Distances'],['links','Connections'],['sort','Sorting'],['data','Paste JSON']];
+function render(){
+  if(CLOUD&&cloud.state!=='ready'){renderGate();return}
+  const ae=document.activeElement, fk=ae&&ae.dataset?ae.dataset.k:null;
+  const scrolls=[...document.querySelectorAll('#main .wrap')].map(w=>[w.scrollLeft,w.scrollTop]), winY=window.scrollY, tabWas=render.tab;
+  let caret=null;try{if(fk&&ae.type==='text')caret=[ae.selectionStart,ae.selectionEnd]}catch(e){}
+  $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
+  $('#main').innerHTML=({guests:vGuests,places:vPlaces,beaches:vBeaches,distances:vDistances,links:vLinks,sort:vSort,data:vData})[tab]();
+  if(fk){const el=document.querySelector(`[data-k="${CSS.escape(fk)}"]`);if(el){el.focus();if(caret)try{el.setSelectionRange(caret[0],caret[1])}catch(e){}}}
+  if(tabWas===tab){document.querySelectorAll('#main .wrap').forEach((w,i)=>{if(scrolls[i]){w.scrollLeft=scrolls[i][0];w.scrollTop=scrolls[i][1]}});try{window.scrollTo(0,winY)}catch(e){}}
+  render.tab=tab;
+  if(CLOUD&&!restricted()&&cloudIsEmpty()){const d=cloudFindLocal();
+    $('#main').insertAdjacentHTML('afterbegin',`<div class="warn" style="color:var(--ink)"><b>The shared copy is empty.</b> `+(d
+      ?`Nothing has been lost: this browser still holds what you entered before (${d.people.length} guest lines, ${d.hotels.length} places, ${d.beaches.length} beaches, ${d.edges.length} connections). <button class="btn primary" data-act="cloudAdopt">Bring it into the cloud</button> or use <b>Load file</b> at the top to bring in a saved data file.`
+      :`Data entered in the earlier version is not here yet. Use <b>Load file</b> at the top to bring in your saved data file (wedding-tracker.json), or open the tracker where you used it before and press Backup copy there first.`)+`</div>`)}
+  if(restricted())$('#main').insertAdjacentHTML('afterbegin','<p class="sub" style="margin-bottom:6px"><b>Partial access.</b> You can add entries, and change or remove the ones you added. Everything else is read-only.</p>');
+  updatePickUI();
+}
+// ---------- Click a column heading to sort: first click ascending, second descending, third back to the original order ----------
+const sortState={};
+const SUB_ORDER={all:0,partial:1,none:2};
+const SORTERS={
+  people:{by:p=>p.by||'',name:p=>p.name,email:p=>p.email,list:p=>p.list,size:p=>partySize(p),rooms:p=>roomCount(p),likely:p=>likelyOf(p),subsidy:p=>SUB_ORDER[p.subsidy],responsible:p=>p.responsible?0:1,
+    fixedHotel:p=>p.fixedHotel?nameOf('hotels',p.fixedHotel):'',sorted:p=>{const r=curResult();return r&&r.assign[p.id]?nameOf('hotels',r.assign[p.id]):''},
+    links:p=>data.edges.filter(e=>e.a!==e.b&&(e.a===p.id||e.b===p.id)).length,notes:p=>p.notes},
+  hotels:{by:h=>h.by||'',active:h=>h.active?0:1,name:h=>h.name,type:h=>h.type,location:h=>h.location,url:h=>h.url,rooms1:h=>+h.rooms1||0,rooms2:h=>+h.rooms2||0,rooms3:h=>+h.rooms3||0,
+    rooms:h=>numRooms(h),beds:h=>capacity(h),beach:h=>{let b=null;for(const x of data.beaches){const d=distKm(data,h,x);if(d!=null&&(b==null||d<b))b=d}return b==null?'':b},
+    lat:h=>h.lat===''?'':+h.lat,lng:h=>h.lng===''?'':+h.lng},
+  beaches:{by:b=>b.by||'',name:b=>b.name,location:b=>b.location,lat:b=>b.lat===''?'':+b.lat,lng:b=>b.lng===''?'':+b.lng,notes:b=>b.notes},
+  pick:{picked:p=>picked.has(p.id)?0:1,name:p=>p.name,list:p=>p.list,own:p=>selfValue(p.id),links:p=>data.edges.filter(e=>e.a!==e.b&&(e.a===p.id||e.b===p.id)).length},
+  edges:{by:e=>e.by||'',a:e=>nameOf('people',e.a),b:e=>nameOf('people',e.b),weight:e=>+e.weight||0}
+};
+function sorted(coll,list){
+  const st=sortState[coll];if(!st)return list;
+  const get=SORTERS[coll][st.key], blank=v=>v==null||v==='';
+  return list.map((o,i)=>[get(o),i,o]).sort((x,y)=>{
+    const a=x[0],b=y[0];
+    if(blank(a)||blank(b))return blank(a)&&blank(b)?x[1]-y[1]:blank(a)?1:-1; // blanks always last
+    const c=typeof a==='number'&&typeof b==='number'?a-b:String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+    return (c||x[1]-y[1])*(c?st.dir:1);
+  }).map(x=>x[2]);
+}
+function ths(coll,cols){
+  const st=sortState[coll];
+  return '<tr>'+cols.map(([key,label])=>key?`<th class="sortable" data-sort="${coll}:${key}" title="Click to sort">${label}${st&&st.key===key?(st.dir>0?' ▲':' ▼'):''}</th>`:`<th class="del">${label}</th>`).join('')+'</tr>';
+}
+// generic bound field
+function fld(coll,o,field,type,extra=''){
+  const k=`${coll}:${o.id}:${field}`, at=`data-coll="${coll}" data-id="${o.id}" data-field="${field}" data-k="${k}" ${extra}${canEdit(o)?'':' disabled title="Added by someone else"'}`;
+  if(type==='check')return `<input type="checkbox" ${at} ${o[field]?'checked':''}>`;
+  if(type==='num')return `<input type="number" min="0" step="1" ${at} value="${esc(o[field]??0)}">`;
+  if(type==='coord')return `<input type="number" step="any" style="width:104px" ${at} value="${esc(o[field]??'')}">`;
+  return `<input type="text" ${at} value="${esc(o[field]??'')}">`;
+}
+function sel(coll,o,field,options){
+  return `<select data-coll="${coll}" data-id="${o.id}" data-field="${field}" data-k="${coll}:${o.id}:${field}"${canEdit(o)?'':' disabled title="Added by someone else"'}>`+
+    options.map(([v,l])=>`<option value="${esc(v)}" ${String(o[field]??'')===String(v)?'selected':''}>${esc(l)}</option>`).join('')+`</select>`;
+}
+const hotelOpts=()=>[['','— let the sorter decide —'],...data.hotels.map(h=>[h.id,(h.name||'(unnamed)')+(h.active?'':' (off)')])];
+const badge=s=>`<span class="badge b-${s}">${s}</span>`;
+
+function vGuests(){
+  const r=curResult(), q=guestFilter.toLowerCase();
+  const deg={};data.edges.forEach(e=>{if(e.a===e.b)return;deg[e.a]=(deg[e.a]||0)+1;deg[e.b]=(deg[e.b]||0)+1});
+  const lists=[...new Set(data.people.map(p=>(p.list||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  if(listFilter&&listFilter!=='\u0000'&&!lists.includes(listFilter))listFilter='';
+  const list=data.people.filter(p=>(!q||(p.name||'').toLowerCase().includes(q)||(p.email||'').toLowerCase().includes(q))&&(!listFilter||(listFilter==='\u0000'?!(p.list||'').trim():(p.list||'').trim()===listFilter)));
+  const perList=l=>headcount(data.people.filter(p=>(p.list||'').trim()===l));
+  const counts={all:0,partial:0,none:0};data.people.forEach(p=>counts[p.subsidy]+=partySize(p));
+  return `<h2>Guests</h2><p class="sub">${data.people.length} lines · ${headcount(data.people)} people · ${roomTotal(data.people)} rooms · expected about ${Math.round(data.people.reduce((t,p)=>t+partySize(p)*likelyOf(p)/100,0))} people in ${Math.round(data.people.reduce((t,p)=>t+roomCount(p)*likelyOf(p)/100,0))} rooms${restricted()?'':` · subsidy: ${counts.all} all, ${counts.partial} partial, ${counts.none} none (counted in people)`}. Each line is one party that stays together: People is its head count and Rooms is how many rooms it needs, normally one. Likely to come is your estimate out of 100; the expected totals weight each line by it. Responsible marks the lines we are responsible for; only those are sorted into places (${data.people.filter(p=>p.responsible).length} lines, ${headcount(data.people.filter(p=>p.responsible))} people). Set a fixed place to pin a line; leave it blank to let the sorter choose.</p>
+  <div class="row"><button class="btn primary" data-act="addPerson">Add guest</button>
+   <input type="text" id="gFilter" data-k="gFilter" placeholder="Filter by name or email" value="${esc(guestFilter)}">
+   <select id="lFilter" data-k="lFilter"><option value="">All lists</option>${lists.map(l=>`<option value="${esc(l)}" ${l===listFilter?'selected':''}>${esc(l)} (${perList(l)})</option>`).join('')}<option value="\u0000" ${listFilter==='\u0000'?'selected':''}>No list (${perList('')})</option></select>
+   <span class="grow"></span><span class="meta">Responsible:</span><button class="btn" data-act="respAll" data-v="1">Tick all shown</button><button class="btn" data-act="respAll" data-v="">Untick all shown</button>
+   <datalist id="listNames">${lists.map(l=>`<option value="${esc(l)}">`).join('')}</datalist></div>
+  <div class="wrap">${list.length?`<table>${ths('people',[['name','Name'],['email','Email'],['list','List'],['size','People'],['rooms','Rooms'],['likely','Likely to come'],...(restricted()?[]:[['subsidy','Subsidy']]),['responsible','Responsible'],['fixedHotel','Fixed place'],['sorted','Sorted into'],['links','Links'],['notes','Notes'],...byCol(),['','']])}
+   ${sorted('people',list).map(p=>`<tr><td>${fld('people',p,'name')}</td><td>${fld('people',p,'email')}</td><td>${fld('people',p,'list','text','list="listNames"')}</td><td>${fld('people',p,'size','num','min="1" style="width:58px"')}</td><td>${fld('people',p,'rooms','num','min="1" style="width:58px"')}</td><td>${fld('people',p,'likely','num','max="100" style="width:64px"')}</td>${restricted()?'':`<td>${sel('people',p,'subsidy',[['all','all'],['partial','partial'],['none','none']])}</td>`}<td>${fld('people',p,'responsible','check')}</td>
+   <td>${sel('people',p,'fixedHotel',hotelOpts())}</td><td class="meta">${r?(r.assign[p.id]?esc(nameOf('hotels',r.assign[p.id])):inSort(p)?'unplaced':'not sorted'):'—'}</td>
+   <td class="meta">${deg[p.id]||0}</td><td>${fld('people',p,'notes')}</td>${byCell(p)}<td class="del">${canEdit(p)?`<button class="x" data-act="del" data-coll="people" data-id="${p.id}" title="Remove">×</button>`:''}</td></tr>`).join('')}</table>`
+   :`<div class="empty">${data.people.length?'No guests match those filters.':'No guests yet. Add one, or paste a list below.'}</div>`}</div>
+  ${pastePanel('people')}`;
+}
+
+function nearestBeach(h){
+  let best=null;for(const b of data.beaches){const d=distKm(data,h,b);if(d!=null&&(!best||d<best.d))best={d,b}}
+  return best?`${esc(best.b.name||'(unnamed)')} · ${fmtD(best.d)}`:'—';
+}
+function vPlaces(){
+  const act=data.hotels.filter(h=>h.active), beds=act.reduce((s,h)=>s+capacity(h),0), rooms=act.reduce((s,h)=>s+numRooms(h),0);
+  return `<h2>Hotels &amp; houses</h2><p class="sub">${act.length} of ${data.hotels.length} places switched on · ${rooms} rooms (${beds} beds) for ${roomTotal(data.people.filter(inSort))} rooms needed (${headcount(data.people.filter(inSort))} people we are responsible for). Only places that are switched on are used when sorting. ${restricted()?'':'In a house, guests are either all on no subsidy or all on some subsidy.'}</p>
+  <div class="row"><button class="btn primary" data-act="addHotel">Add place</button></div>
+  <div class="wrap">${data.hotels.length?`<table>${ths('hotels',[['active','On'],['name','Name'],['type','Type'],['location','Location'],['url','Website'],['rooms1','1-person rooms'],['rooms2','2-person rooms'],['rooms3','3-person rooms'],['rooms','Rooms'],['beds','Beds'],['beach','Nearest beach'],['lat','Latitude'],['lng','Longitude'],...byCol(),['','']])}
+   ${sorted('hotels',data.hotels).map(h=>`<tr><td>${fld('hotels',h,'active','check')}</td><td>${fld('hotels',h,'name')}</td><td>${sel('hotels',h,'type',[['hotel','hotel'],['house','house']])}</td>
+   <td>${fld('hotels',h,'location')}</td><td>${fld('hotels',h,'url')}${/^https?:\/\//.test(h.url||'')?` <a href="${esc(h.url)}" target="_blank" rel="noopener">open</a>`:''}</td>
+   <td>${fld('hotels',h,'rooms1','num')}</td><td>${fld('hotels',h,'rooms2','num')}</td><td>${fld('hotels',h,'rooms3','num')}</td><td>${numRooms(h)}</td><td>${capacity(h)}</td>
+   <td class="meta">${nearestBeach(h)}</td><td>${fld('hotels',h,'lat','coord')}</td><td>${fld('hotels',h,'lng','coord')}</td>
+   ${byCell(h)}<td class="del">${canEdit(h)?`<button class="x" data-act="del" data-coll="hotels" data-id="${h.id}" title="Remove">×</button>`:''}</td></tr>`).join('')}</table>`
+   :`<div class="empty">No places yet. Add one here, or paste rows from a spreadsheet below.</div>`}</div>
+  ${pastePanel('hotels')}`;
+}
+
+function vBeaches(){
+  return `<h2>Beaches</h2><p class="sub">Beaches you are considering. With a latitude and longitude, distances to every hotel and house are worked out automatically.</p>
+  <div class="row"><button class="btn primary" data-act="addBeach">Add beach</button></div>
+  <div class="wrap">${data.beaches.length?`<table>${ths('beaches',[['name','Name'],['location','Location'],['lat','Latitude'],['lng','Longitude'],['notes','Notes'],...byCol(),['','']])}
+   ${sorted('beaches',data.beaches).map(b=>`<tr><td>${fld('beaches',b,'name')}</td><td>${fld('beaches',b,'location')}</td><td>${fld('beaches',b,'lat','coord')}</td><td>${fld('beaches',b,'lng','coord')}</td>
+   <td>${fld('beaches',b,'notes')}</td>${byCell(b)}<td class="del">${canEdit(b)?`<button class="x" data-act="del" data-coll="beaches" data-id="${b.id}" title="Remove">×</button>`:''}</td></tr>`).join('')}</table>`
+   :`<div class="empty">No beaches yet.</div>`}</div>
+  ${pastePanel('beaches')}`;
+}
+
+function vDistances(){
+  const cols=[...data.hotels.map(h=>({o:h,k:'H'})),...data.beaches.map(b=>({o:b,k:'B'}))];
+  const head=`<div class="row"><h2 class="grow">Distances</h2><label>Units ${`<select id="unitSel" data-k="unitSel"${restricted()?' disabled':''}><option value="km" ${unit()==='km'?'selected':''}>kilometres</option><option value="mi" ${unit()==='mi'?'selected':''}>miles</option></select>`}</label></div>
+  <p class="sub">Straight-line distances are filled in from latitude and longitude (shown in grey). Type a number to replace one with a real travel distance; clear the box to go back to the automatic value.</p>`;
+  if(!data.hotels.length)return head+`<div class="wrap"><div class="empty">Add hotels or houses first.</div></div>`;
+  return head+`<div class="wrap"><table class="dist"><tr><th>From \\ to</th>${cols.map(c=>`<th>${c.k==='B'?'🏖 ':''}${esc(c.o.name||'(unnamed)')}</th>`).join('')}</tr>
+  ${data.hotels.map(h=>`<tr><th>${esc(h.name||'(unnamed)')}</th>${cols.map(c=>{
+    if(c.o.id===h.id)return `<td class="self"></td>`;
+    const key=pairKey(h.id,c.o.id), ov=data.distances[key];
+    const auto=hasCoords(h)&&hasCoords(c.o)?haversineKm({lat:+h.lat,lng:+h.lng},{lat:+c.o.lat,lng:+c.o.lng}):null;
+    return `<td><input type="number" min="0" step="any" data-dist="${key}" data-k="dist:${h.id}:${c.o.id}"${restricted()?' disabled':''} value="${ov!=null?+toUnit(+ov).toFixed(2):''}" placeholder="${auto==null?'?':toUnit(auto).toFixed(2)}"></td>`;
+  }).join('')}</tr>`).join('')}</table></div>`;
+}
+
+// Connections are made by ticking a group of guests and connecting everyone ticked at one value.
+let picked=new Set(), pickFilter='', pickList='', pickWeight=50;
+const NOLIST='\u0000';
+function vLinks(){
+  const lists=[...new Set(data.people.map(p=>(p.list||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  if(pickList&&pickList!==NOLIST&&!lists.includes(pickList))pickList='';
+  picked=new Set([...picked].filter(id=>byId('people',id)));
+  const deg={};data.edges.forEach(e=>{if(e.a===e.b)return;deg[e.a]=(deg[e.a]||0)+1;deg[e.b]=(deg[e.b]||0)+1});
+  const pq=pickFilter.toLowerCase();
+  const shown=sorted('pick',data.people.filter(p=>(!pq||(p.name||'').toLowerCase().includes(pq))&&(!pickList||(pickList===NOLIST?!(p.list||'').trim():(p.list||'').trim()===pickList))));
+  const q=edgeFilter.toLowerCase();
+  const list=data.edges.filter(e=>!q||nameOf('people',e.a).toLowerCase().includes(q)||nameOf('people',e.b).toLowerCase().includes(q))
+    .sort((x,y)=>y.weight-x.weight);
+  return `<h2>Connections</h2><p class="sub">Tick the guests who should be near each other, set the connection value, and press Connect: every pair among the ticked guests gets that value. Values run from 1 to 100, and 100 is the strongest. A pair that is already connected is changed to the new value. A guest can also be connected with themselves: that value is the likelihood we find them a block, and it is held at 100 for anyone who has a connection of 100 with someone else.</p>
+  <div class="two"><div>
+   <div class="row"><input type="text" id="pFilter" data-k="pFilter" placeholder="Filter by name" value="${esc(pickFilter)}" style="width:150px">
+    <select id="pList" data-k="pList"><option value="">All lists</option>${lists.map(l=>`<option value="${esc(l)}" ${l===pickList?'selected':''}>${esc(l)}</option>`).join('')}<option value="${NOLIST}" ${pickList===NOLIST?'selected':''}>No list</option></select>
+    <button class="btn" data-act="pickAll">Tick all shown</button><button class="btn" data-act="pickNone">Untick all</button></div>
+   <div class="wrap" style="max-height:460px;overflow:auto">${shown.length?`<table>${ths('pick',[['picked','✓'],['name','Name'],['list','List'],['own','Own (block)'],['links','Links']])}
+    ${shown.map(p=>`<tr data-pickrow="${p.id}" style="cursor:pointer"><td><input type="checkbox" data-pick="${p.id}" data-k="pick:${p.id}" ${picked.has(p.id)?'checked':''}></td><td>${esc(p.name||'(unnamed)')}</td><td class="meta">${esc(p.list||'')}</td><td class="meta">${selfValue(p.id)}</td><td class="meta">${deg[p.id]||0}</td></tr>`).join('')}</table>`
+    :`<div class="empty">${data.people.length?'No guests match those filters.':'Add guests first.'}</div>`}</div>
+   <div class="row" style="margin-top:10px"><label>Connection value <input type="number" id="pW" data-k="pW" min="1" max="100" step="1" value="${pickWeight}"></label>
+    <button class="btn primary" data-act="connectPicked" id="pBtn"></button><button class="btn" data-act="selfPicked" id="pSelf"></button></div>
+  </div><div>
+   <div class="row"><input type="text" id="eFilter" data-k="eFilter" placeholder="Filter by name" value="${esc(edgeFilter)}"><span class="meta">${data.edges.length} connections</span></div>
+   <div class="wrap" style="max-height:520px;overflow:auto">${list.length?`<table>${ths('edges',[['a','Guest'],['b','Guest'],['weight','Value'],...byCol(),['','']])}
+   ${sorted('edges',list).map(e=>`<tr><td>${esc(nameOf('people',e.a))}</td><td>${e.a===e.b?'<span class="meta">themselves (block)</span>':esc(nameOf('people',e.b))}</td><td>${fld('edges',e,'weight','num','min="1" max="100"')}</td>
+   ${byCell(e)}<td class="del">${canEdit(e)?`<button class="x" data-act="del" data-coll="edges" data-id="${e.id}" title="Remove">×</button>`:''}</td></tr>`).join('')}</table>`
+   :`<div class="empty">${data.edges.length?'No connections match that filter.':'No connections yet.'}</div>`}</div>
+  </div></div>
+  ${pastePanel('edges')}`;
+}
+function updatePickUI(){
+  const b=$('#pBtn');if(!b)return;const n=picked.size, m=n*(n-1)/2;
+  b.textContent=n<2?'Tick two or more guests to connect':`Connect the ${n} ticked to each other at ${pickWeight} (${m} connection${m===1?'':'s'})`;
+  b.disabled=n<2;
+  const o=$('#pSelf');o.disabled=n<1;
+  o.textContent=n<1?'Tick guests to set their own connection':n===1?`Set ${nameOf('people',[...picked][0])}'s own connection to ${pickWeight}`:`Set the own connection of the ${n} ticked to ${pickWeight}`;
+}
+function selfPicked(){
+  const ids=[...picked].filter(id=>byId('people',id));if(!ids.length)return;
+  undoSnap=JSON.stringify({people:data.people,hotels:data.hotels,beaches:data.beaches,edges:data.edges,distances:data.distances});
+  let m=0;ids.forEach(id=>{if(addEdge(id,id,pickWeight))m++});picked.clear();changed(true);
+  toast(`Set ${m} own connection${m===1?'':'s'} to ${pickWeight}`+(m<ids.length?` · ${ids.length-m} left alone (added by someone else)`:''),true);
+}
+function connectPicked(){
+  const ids=[...picked].filter(id=>byId('people',id));if(ids.length<2)return;
+  undoSnap=JSON.stringify({people:data.people,hotels:data.hotels,beaches:data.beaches,edges:data.edges,distances:data.distances});
+  let m=0,skip=0;for(let i=0;i<ids.length;i++)for(let k=i+1;k<ids.length;k++)if(addEdge(ids[i],ids[k],pickWeight))m++;else skip++;
+  picked.clear();changed(true);toast(`Made ${m} connection${m===1?'':'s'} at ${pickWeight}`+(skip?` · ${skip} left alone (added by someone else)`:''),true);
+}
+
+function vSort(){
+  const r=curResult();
+  const ctl=`<div class="row"><h2 class="grow">Sorting</h2>
+    <label title="How quickly being in different places stops counting as 'near'. Two places this far apart count about a fifth as much as sharing a place.">Nearby means within <input type="number" id="nearScale" data-k="nearScale"${restricted()?' disabled':''} min="0.05" step="any" value="${+toUnit(data.settings.nearScaleKm).toFixed(2)}"> ${unit()}</label>
+    ${data.results.length>1?`<button class="btn" data-act="prevRes" ${data.resultIdx<=0?'disabled':''}>◀ Earlier</button><span class="meta">${data.resultIdx+1} of ${data.results.length}</span><button class="btn" data-act="nextRes" ${data.resultIdx>=data.results.length-1?'disabled':''}>Later ▶</button>`:''}
+    ${restricted()?'<span class="meta">Sorting is run by people with full access; you can view the result and pin the guests you added.</span>':`<button class="btn primary" data-act="sort">${r?'Sort again':'Sort guests into places'}</button>`}</div>`;
+  if(!r)return ctl+`<p class="sub">Only guests marked Responsible are sorted (plus anyone you have fixed to a place). The sorter keeps fixed guests where you put them, gives every line of the guest list its own room of a big enough size, never uses more rooms than a place has,${restricted()?'':' respects the house subsidy rule, gives rooms to supported guests first (full, then partial, then none) when there are not enough to go round,'} and then tries to keep connected guests together — in the same place if possible, otherwise in places close to each other.</p>
+    <div class="wrap"><div class="empty">Nothing sorted yet.</div></div>`;
+  const live=restricted()?[]:checkRules(data,r.assign).filter(x=>!x.includes('not in fixed'));
+  const warns=[...(data.stale?['Guests, places or connections have changed since this sort. Sort again to bring it up to date.']:[]),...r.warnings,...(data.stale?live:[])];
+  const pct=r.maxScore>0?Math.round(100*r.score/r.maxScore):100;
+  const un=data.people.filter(p=>inSort(p)&&!r.assign[p.id]), out=data.people.filter(p=>!inSort(p));
+  const li=p=>`<li><span class="nm" title="${esc(p.name)}">${esc(p.name||'(unnamed)')}</span>${partySize(p)>1||roomCount(p)>1?`<span class="meta" title="people${roomCount(p)>1?' / rooms':''}">×${partySize(p)}${roomCount(p)>1?' / '+roomCount(p)+' rooms':''}</span>`:''}${restricted()?'':badge(p.subsidy)}
+    ${canEdit(p)?(p.fixedHotel?`<button class="x" data-act="unpin" data-id="${p.id}" title="Fixed here — click to release">📌</button>`:`<button class="x" data-act="pin" data-id="${p.id}" title="Fix this guest here" style="opacity:.35">📌</button>`):''}</li>`;
+  const shown=data.hotels.filter(h=>h.active||data.people.some(p=>r.assign[p.id]===h.id));
+  return ctl+(warns.length?`<div class="warn">Things to check<ul>${warns.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'')+
+  `<div class="stats"><div class="stat"><b>${pct}%</b><span>of connection weight kept close</span></div>
+   <div class="stat"><b>${headcount(data.people.filter(inSort))-headcount(un)}</b><span>people placed</span></div>
+   <div class="stat"><b>${headcount(out)}</b><span>people not ours to place</span></div>
+   <div class="stat"><b>${r.split.length}</b><span>connections split across places</span></div></div>
+  <p class="sub">Happy with part of it? Click a pin to fix a guest where they are, then sort again — everyone pinned stays put.</p>
+  <div class="grid">${shown.map(h=>{const occ=data.people.filter(p=>r.assign[p.id]===h.id);
+    return `<div class="card ${h.active?'':'off'}"><h3>${esc(h.name||'(unnamed)')}</h3><div class="meta">${h.type} · ${roomTotal(occ)} of ${numRooms(h)} rooms · ${headcount(occ)} people${h.location?' · '+esc(h.location):''}</div><ul>${occ.map(li).join('')||'<li class="meta">empty</li>'}</ul></div>`}).join('')}
+   ${un.length?`<div class="card"><h3>Not placed</h3><div class="meta">${headcount(un)} people</div><ul>${un.map(p=>`<li><span class="nm">${esc(p.name||'(unnamed)')}</span>${partySize(p)>1?`<span class="meta">×${partySize(p)}</span>`:''}${restricted()?'':badge(p.subsidy)}</li>`).join('')}</ul></div>`:''}</div>
+  ${r.split.length?`<details><summary>Connections split across places (${r.split.length})</summary><div class="wrap"><table><tr><th>Guest</th><th>Place</th><th>Guest</th><th>Place</th><th>Weight</th><th>Apart</th></tr>
+   ${r.split.map(s=>`<tr><td>${esc(nameOf('people',s.a))}</td><td class="meta">${esc(r.assign[s.a]?nameOf('hotels',r.assign[s.a]):'unplaced')}</td><td>${esc(nameOf('people',s.b))}</td><td class="meta">${esc(r.assign[s.b]?nameOf('hotels',r.assign[s.b]):'unplaced')}</td><td>${s.weight}</td><td>${fmtD(s.km)}</td></tr>`).join('')}</table></div></details>`:''}`;
+}
+
+function vData(){
+  return `<h2>Paste JSON</h2><p class="sub">Paste a JSON block here to add or update hotels, houses, beaches, guests, connections and distances in one go. Entries are matched by name: an existing name is updated, a new name is added. Nothing is deleted.</p>
+  <textarea id="mergeBox" style="min-height:220px" placeholder='{
+  "hotels":  [{"name":"Hotel Example","type":"hotel","location":"Town","url":"https://…","lat":0,"lng":0,"rooms1":0,"rooms2":4,"rooms3":1,"active":true}],
+  "beaches": [{"name":"North Beach","location":"Town","lat":0,"lng":0}],
+  "people":  [{"name":"Alex Kim","email":"alex@example.com"}],
+  "edges":   [{"a":"Alex Kim","b":"Sam Lee","weight":100}],
+  "distances":[{"from":"Hotel Example","to":"North Beach","km":1.2}]
+}'></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn primary" data-act="merge">Import and merge</button><span class="grow"></span>${restricted()?'':'<button class="btn" data-act="wipe">Erase everything</button>'}</div>
+  <p class="sub">Everything is saved automatically to the data file shown at the top of the page. <b>Backup copy</b> downloads a separate dated copy at any time.</p>`;
+}
+
+// ---------- Actions ----------
+function removeItem(coll,id){
+  data[coll]=data[coll].filter(x=>x.id!==id);
+  if(coll==='people')data.edges=data.edges.filter(e=>e.a!==id&&e.b!==id);
+  if(coll==='hotels')data.people.forEach(p=>{if(p.fixedHotel===id)p.fixedHotel=''});
+  if(coll==='hotels'||coll==='beaches')for(const k of Object.keys(data.distances))if(k.split('|').includes(id))delete data.distances[k];
+}
+// A guest's connection with themselves is the likelihood (out of 100) that we find them a block.
+const selfEdge=id=>data.edges.find(e=>e.a===id&&e.b===id);
+const selfValue=id=>{const e=selfEdge(id);return e?e.weight:''};
+// Anyone who has a connection of 100 with someone else is certain to need a block, so their own connection is held at 100.
+function enforceSelf(){
+  const need=new Set();for(const e of data.edges)if(e.a!==e.b&&+e.weight>=100){need.add(e.a);need.add(e.b)}
+  for(const id of need){if(!byId('people',id))continue;const e=selfEdge(id);if(e){if(canEdit(e))e.weight=100}else data.edges.push({id:'self_'+id,a:id,b:id,weight:100})}
+}
+function addEdge(a,b,wt){
+  if(!a||!b)return false;
+  const ex=data.edges.find(e=>pairKey(e.a,e.b)===pairKey(a,b));
+  wt=Math.min(100,Math.max(1,Math.round(+wt||1)));
+  if(ex&&!canEdit(ex))return false; // someone else's connection: partial access leaves it alone
+  if(ex)ex.weight=wt;else data.edges.push({id:uid('e'),a,b,weight:wt});
+  return true;
+}
+const findName=(coll,name)=>{const n=tidy(name).toLowerCase();return data[coll].find(x=>tidy(x.name).toLowerCase()===n)};
+const SUBS=['all','partial','none'];
+// "Likely to come" out of 100; a line with nothing entered counts as 100
+const likelyOf=p=>{const v=p.likely;return v===''||v==null||!isFinite(+v)?100:Math.min(100,Math.max(0,Math.round(+v)))};
+// other ways a sheet might say it
+const SUBMAP={full:'all',fully:'all',yes:'all',y:'all',all:'all',partial:'partial',part:'partial',some:'partial',half:'partial',none:'none',no:'none',n:'none','0':'none','-':'none'};
+function runSort(){
+  if(restricted()){toast('Sorting needs full access');return}
+  if(!data.people.length){toast('Add some guests first');return}
+  if(!data.people.some(inSort)){toast('Tick Responsible on the Guests tab for the guests to sort');return}
+  if(!data.hotels.some(h=>h.active)){toast('Switch on at least one place first');return}
+  const seed=(Math.random()*2**32)>>>0;
+  const r=solve(Object.assign({},data,{people:data.people.filter(inSort)}),seed,{nearScaleKm:data.settings.nearScaleKm});
+  data.results.push(r);if(data.results.length>12)data.results.shift();
+  data.resultIdx=data.results.length-1;data.stale=false;persist();render();
+}
+// ---------- Paste from a spreadsheet ----------
+// Column order used when the pasted cells have no header row; [key, label, header names that map to it]
+const PASTE={
+  people:{noun:'guests',cols:[['name','Name',['name','names','guest','guests','guestname','guestnames','fullname','who','person','people','invitee','invitees']],['subsidy','Subsidy',['subsidy','support','subsidised','subsidized','supported']],['fixedHotel','Fixed place',['fixedplace','fixedhotel','fixed','place','hotel']],['notes','Notes',['notes','note']],['size','People',['people','size','count','party','partysize','number','headcount']],['email','Email',['email','emails','emailaddress','mail','e-mail','emailaddresses']],['list','List',['list','source','from','side','group','comesfrom','guestlist']],['rooms','Rooms',['rooms','room','roomcount','roomsneeded','numberofrooms']],['likely','Likely to come',['likely','likelytocome','likelihood','probability','chance','odds','likelytocomeoutof100','likelytoattend']],['responsible','Responsible',['responsible','responsibility','weareresponsible','responsiblefor','areweresponsible','ours','ourresponsibility']]]},
+  hotels:{noun:'places',cols:[['name','Name',['name','hotelname','placename','property','propertyname','hotelorhouse']],['type','Type',['type','hotelhouse','kind']],['location','Location',['location','address','town','area']],['url','Website',['website','url','link','site']],
+    ['rooms1','1-person rooms',['1personrooms','1person','rooms1','single','singles']],['rooms2','2-person rooms',['2personrooms','2person','rooms2','double','doubles']],['rooms3','3-person rooms',['3personrooms','3person','rooms3','triple','triples']],
+    ['active','On',['on','active','use','enabled']],['lat','Latitude',['latitude','lat']],['lng','Longitude',['longitude','lng','lon','long']]]},
+  beaches:{noun:'beaches',cols:[['name','Name',['name','beach','beachname']],['location','Location',['location','address','town','area']],['lat','Latitude',['latitude','lat']],['lng','Longitude',['longitude','lng','lon','long']],['notes','Notes',['notes','note']]]},
+  edges:{noun:'connections',cols:[['a','Guest',['a','guesta','guest1','guest','persona','person1','from','name']],['b','Guest',['b','guestb','guest2','personb','person2','to','with']],['weight','Weight',['weight','importance','w']]]}
+};
+// Split copied cells into rows. Spreadsheets copy as tab-separated text and put quotes round cells that contain line breaks.
+// Tidy spacing: spreadsheets often carry non-breaking and other odd spaces, doubled spaces and invisible marks.
+const cleanSpaces=t=>String(t??'').replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g,' ').replace(/[\u200b-\u200d\ufeff]/g,'');
+const tidy=t=>cleanSpaces(t).replace(/ {2,}/g,' ').trim();
+function parseCells(text,kind){
+  text=cleanSpaces(text);
+  let delim='\t';
+  if(!text.includes('\t')){
+    // No tabs survived the copy. If columns were lined up with runs of spaces, treat each run as a column break.
+    const lines=text.split(/\r?\n/).filter(l=>l.trim());
+    if(lines.length&&lines.filter(l=>/\S {2,}\S/.test(l)).length*2>=lines.length)text=text.replace(/(\S) {2,}(?=\S)/g,'$1\t');
+    else if(kind==='edges')delim=','; // "Name A, Name B, 5" typed by hand
+  }
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+    else if(ch==='"'&&cell==='')q=true;
+    else if(ch===delim){row.push(cell);cell=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+    else cell+=ch}
+  row.push(cell);rows.push(row);
+  return rows.map(r=>r.map(tidy)).filter(r=>r.some(c=>c!==''));
+}
+const normHead=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+function cellsToRecords(kind,text){
+  const spec=PASTE[kind].cols, rows=parseCells(text,kind);if(!rows.length)return [];
+  let map=spec.map((c,i)=>[i,c[0]]);
+  const heads=rows[0].map(normHead);
+  const named=heads.filter(h=>h!=='');
+  // Header row: it names the first column (Name, Guest …), or at least two of its cells are known column names.
+  // Columns whose heading is not recognised are simply ignored.
+  const known=named.filter(h=>spec.some(c=>c[2].includes(h))).length;
+  if(named.length&&(known===named.length||known>=2||(kind!=='edges'&&heads.some(h=>spec[0][2].includes(h))))){
+    const used=new Set();map=[];
+    heads.forEach((h,i)=>{const c=spec.find(c=>c[2].includes(h)&&!used.has(c[0]));if(c){used.add(c[0]);map.push([i,c[0]])}});
+    rows.shift();
+  }
+  const yes=/^(y|yes|true|1|on|x|✓|✔)$/i, no=/^(n|no|false|0|off)$/i;
+  const headed=rows.length<parseCells(text,kind).length;
+  // No header row: whichever columns hold an @ are the emails; the other columns keep their usual order.
+  let emailCols=new Set();
+  if(kind==='people'&&!headed){
+    rows.forEach(r=>r.forEach((c,i)=>{if(i>0&&c.includes('@'))emailCols.add(i)}));
+    map=spec.filter(c=>c[0]!=='email').map((c,i)=>[i,c[0]]);
+  }
+  return rows.map(r=>{const o={};
+    if(emailCols.size){const em=r.filter((c,i)=>emailCols.has(i)&&c);if(em.length)o.email=em.join(', ');r=r.filter((c,i)=>!emailCols.has(i))}
+    for(const [i,k] of map){const v=r[i];
+      if(kind==='people'&&k==='subsidy'&&(headed||r.length>i)&&(v==null||v===''))o[k]=''; // a blank Support cell means none
+      if(v==null||v==='')continue;
+      if(k==='active'||k==='responsible'){if(yes.test(v))o[k]=true;else if(no.test(v))o[k]=false}
+      else if(['rooms1','rooms2','rooms3','lat','lng','weight','size','rooms','likely'].includes(k)){const n=parseFloat(v.replace(',','.'));if(isFinite(n))o[k]=n}
+      else if(k==='subsidy'||k==='type')o[k]=v.toLowerCase();
+      else o[k]=v}
+    return o});
+}
+function pastePanel(kind){
+  const p=PASTE[kind];
+  return `<details ${data[kind].length?'':'open'}><summary>Paste ${p.noun} from a spreadsheet, or paste JSON</summary>
+   <p class="sub">Copy the cells in your spreadsheet and paste them here. Columns, in this order: <b>${p.cols.filter(c=>!(restricted()&&c[0]==='subsidy')).map(c=>c[1]).join(' · ')}</b>.${kind==='people'&&!restricted()?' Subsidy can also be headed Support and written Full / Partial / blank (blank is none). Each row is one room unless a Rooms column says otherwise.':''} Only the first column${kind==='edges'?'s (the two guests)':''} is needed; leave the rest out or blank if you like.${kind==='people'?' A cell holding more than one name, such as <i>X and Y Smith</i>, becomes one entry for both: it counts as two people sharing one room.'+(restricted()?'':' A blank Subsidy cell means none.')+' Email addresses are picked up from whichever column they are in; put several in one cell, separated by commas, for a shared entry. List is the last column, or fill in the box below to tag the whole paste.':''}
+   If your first row is a header with these names, the columns can be in any order, and any column it does not recognise is ignored. ${kind==='edges'?'Guest names must match the guest list (capital letters do not matter). Put the same guest in both columns for their own connection.':'A name already in the list is updated rather than added twice; blank cells leave what is there alone'+(restricted()?'':' (except a blank Subsidy for a guest, which means none)')+'.'}</p>
+   ${kind==='people'?`<div class="row"><label>List these guests come from <input type="text" id="paste-list" data-k="paste-list" list="listNames" placeholder="optional"></label><span class="meta">Used for any pasted row that has no List of its own.</span></div>`:''}
+   <textarea id="paste-${kind}" data-k="paste-${kind}" placeholder="Paste cells here"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn" data-act="paste" data-kind="${kind}">Add these ${p.noun}</button><span class="meta" id="pv-${kind}"></span></div></details>`;
+}
+// Show how the pasted cells will be read, before anything is added.
+function pastePreview(kind){
+  const el=$('#pv-'+kind);if(!el)return;
+  if(looksLikeJSON($('#paste-'+kind).value)){el.textContent='This looks like JSON — it will be imported as JSON.';return}
+  const recs=cellsToRecords(kind,$('#paste-'+kind).value);
+  if(!recs.length){el.textContent='';return}
+  const label=k=>PASTE[kind].cols.find(c=>c[0]===k)[1], first=recs[0];
+  el.textContent=`Read as ${recs.length} row${recs.length===1?'':'s'}. First row — `+PASTE[kind].cols.map(c=>c[0]).filter(k=>k in first).map(k=>`${label(k)}: ${first[k]===''?'none':first[k]}`).join(' · ');
+}
+// Spreadsheets also put a real table on the clipboard; reading that keeps the columns exact whatever the spacing.
+document.addEventListener('paste',e=>{
+  const t=e.target;if(!t.id||!t.id.startsWith('paste-')||t.tagName!=='TEXTAREA')return;
+  const html=e.clipboardData&&e.clipboardData.getData('text/html');
+  if(html&&/<table/i.test(html)){
+    const trs=[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('tr')];
+    const q=c=>/["\t\n\r]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;
+    const tsv=trs.map(tr=>[...tr.querySelectorAll('td,th')].map(td=>q(cleanSpaces(td.innerText!=null?td.innerText:td.textContent).trim())).join('\t')).join('\n');
+    if(tsv.trim()){e.preventDefault();const a=t.selectionStart??t.value.length,b=t.selectionEnd??t.value.length;t.value=t.value.slice(0,a)+tsv+t.value.slice(b)}
+  }
+  setTimeout(()=>pastePreview(t.id.slice(6)),0);
+});
+function pasteCells(kind){
+  if(looksLikeJSON($('#paste-'+kind).value)){mergeImport($('#paste-'+kind).value,kind);return} // JSON works in any paste box
+  const recs=cellsToRecords(kind,$('#paste-'+kind).value);
+  if(!recs.length){toast('Nothing to add — paste some cells first');return}
+  if(kind==='people'){const l=$('#paste-list').value.trim();if(l)recs.forEach(r=>{if(!r.list)r.list=l})}
+  mergeObj({[kind]:recs});
+}
+// Pasted JSON may arrive wrapped in a ```json fence or with curly quotes from a chat window or document; tidy those first.
+function parseJSONish(text){
+  let t=cleanSpaces(text).trim().replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').trim();
+  try{return JSON.parse(t)}catch(e){}
+  return JSON.parse(t.replace(/[\u201c\u201d\u201e\u2033]/g,'"').replace(/[\u2018\u2019\u2032]/g,"'").replace(/,\s*([}\]])/g,'$1'));
+}
+const looksLikeJSON=text=>/^\s*(```[a-z]*\s*)?[\[{]/i.test(text);
+function mergeImport(text,kind){
+  if(!text.trim()){toast('Nothing to import — paste the JSON first');return}
+  let j;try{j=parseJSONish(text)}catch(e){notice('That JSON could not be read',e.message+'\n\nCheck that the whole block was copied, from the first { to the last }.');return}
+  if(Array.isArray(j))j={[kind||'hotels']:j}; // a bare list goes to the tab it was pasted on
+  mergeObj(j);
+}
+function mergeObj(j){
+  const n={hotels:0,beaches:0,people:0,edges:0,distances:0}, miss=[];
+  const num=v=>v===''||v==null?'':+v;
+  const notMine=(o,label)=>{if(o&&!canEdit(o)){miss.push(`${label}: added by someone else, left unchanged`);return true}return false};
+  for(const h of j.hotels||[]){if(!h.name)continue;let o=findName('hotels',h.name);if(notMine(o,h.name))continue;
+    if(!o){o={id:uid('h'),name:h.name,type:'hotel',location:'',url:'',lat:'',lng:'',rooms1:0,rooms2:0,rooms3:0,active:true};data.hotels.push(o)}
+    for(const k of ['location','url'])if(h[k]!=null)o[k]=String(h[k]);
+    if(h.type==='hotel'||h.type==='house')o.type=h.type;
+    for(const k of ['lat','lng'])if(h[k]!=null)o[k]=num(h[k]);
+    for(const k of ['rooms1','rooms2','rooms3'])if(h[k]!=null)o[k]=Math.max(0,Math.round(+h[k]||0));
+    if(h.active!=null)o.active=!!h.active;n.hotels++}
+  for(const b of j.beaches||[]){if(!b.name)continue;let o=findName('beaches',b.name);if(notMine(o,b.name))continue;
+    if(!o){o={id:uid('b'),name:b.name,location:'',lat:'',lng:'',notes:''};data.beaches.push(o)}
+    for(const k of ['location','notes'])if(b[k]!=null)o[k]=String(b[k]);
+    for(const k of ['lat','lng'])if(b[k]!=null)o[k]=num(b[k]);n.beaches++}
+  for(const p of j.people||[]){if(!p.name)continue;let o=findName('people',p.name);if(notMine(o,p.name))continue;
+    p.name=tidy(p.name);if(!o){o={id:uid('p'),name:p.name,subsidy:'none',fixedHotel:'',notes:'',email:'',list:'',rooms:1,likely:100,responsible:false,size:countNames(p.name)};data.people.push(o)}
+    if(p.size!=null&&+p.size>=1)o.size=Math.round(+p.size);
+    if(p.rooms!=null&&+p.rooms>=1)o.rooms=Math.round(+p.rooms);
+    if(p.likely!=null&&p.likely!=='')o.likely=likelyOf(p);
+    if(p.responsible!=null)o.responsible=!!p.responsible;
+    if(p.email!=null&&o.email!==undefined||p.email)o.email=String(p.email).trim();
+    if(p.list!=null)o.list=String(p.list).trim();
+    const sub=restricted()?null:SUBMAP[String(p.subsidy??'').trim().toLowerCase()]; // partial access can never set or see subsidy
+    if(sub)o.subsidy=sub;else if(p.subsidy===''&&!restricted())o.subsidy='none'; /* anything else is not recognised and is ignored */
+    if(p.notes!=null)o.notes=String(p.notes);
+    if(p.fixedHotel!=null){const h=findName('hotels',p.fixedHotel);if(h)o.fixedHotel=h.id;else if(p.fixedHotel)miss.push(`${p.name}: fixed place "${p.fixedHotel}" not found`)}n.people++}
+  for(const e of j.edges||[]){const a=findName('people',e.a),b=findName('people',e.b);
+    if(a&&b&&addEdge(a.id,b.id,Math.max(1,+e.weight||1)))n.edges++;else miss.push(`${e.a||'?'} – ${e.b||'?'}`)}
+  const place=nm=>findName('hotels',nm)||findName('beaches',nm);
+  for(const d of j.distances||[]){const a=place(d.from),b=place(d.to);const km=d.km!=null?+d.km:(d.mi!=null?+d.mi*CONFIG.KM_PER_MI:NaN);
+    if(a&&b&&a.id!==b.id&&isFinite(km)&&!restricted()){data.distances[pairKey(a.id,b.id)]=km;n.distances++}else miss.push(`${d.from} → ${d.to}`)}
+  changed(true);
+  const parts=[[n.hotels,'places'],[n.beaches,'beaches'],[n.people,'guests'],[n.edges,'connections'],[n.distances,'distances']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]);
+  toast((parts.length?'Added or updated '+parts.join(', '):'Nothing was added')+(miss.length?` · ${miss.length} skipped`:''));
+  if(miss.length)notice(`${miss.length} entr${miss.length===1?'y':'ies'} could not be used and ${miss.length===1?'was':'were'} skipped`,miss.join('\n'));
+}
+
+document.addEventListener('click',e=>{
+  const sh=e.target.closest('[data-sort]');
+  if(sh){const [coll,key]=sh.dataset.sort.split(':'),st=sortState[coll];
+    if(!st||st.key!==key)sortState[coll]={key,dir:1};else if(st.dir>0)st.dir=-1;else delete sortState[coll];
+    render();return}
+  const pr=e.target.closest('[data-pickrow]');
+  if(pr){const c=pr.querySelector('[data-pick]');if(e.target!==c)c.checked=!c.checked;c.checked?picked.add(c.dataset.pick):picked.delete(c.dataset.pick);updatePickUI();return}
+  const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
+  if(t.dataset.tab){tab=t.dataset.tab;render();return}
+  const act=t.dataset.act, id=t.dataset.id;
+  if(act==='addPerson'){data.people.push({id:uid('p'),name:'',subsidy:'none',fixedHotel:'',notes:'',email:'',list:listFilter&&listFilter!=='\u0000'?listFilter:'',size:1,rooms:1,likely:100,responsible:false});guestFilter='';changed(true);setTimeout(()=>{const el=document.querySelector(`[data-k="people:${data.people.at(-1).id}:name"]`);if(el)el.focus()},20)}
+  else if(act==='addHotel'){data.hotels.push({id:uid('h'),name:'',type:'hotel',location:'',url:'',lat:'',lng:'',rooms1:0,rooms2:0,rooms3:0,active:true});changed(true)}
+  else if(act==='addBeach'){data.beaches.push({id:uid('b'),name:'',location:'',lat:'',lng:'',notes:''});changed(false)}
+  else if(act==='del'){const o=byId(t.dataset.coll,id);if(!o||!canEdit(o))return;
+    undoSnap=JSON.stringify({people:data.people,hotels:data.hotels,beaches:data.beaches,edges:data.edges,distances:data.distances});
+    removeItem(t.dataset.coll,id);changed(true);
+    toast('Removed '+(t.dataset.coll==='edges'?'connection':(o.name||'entry')),true)}
+  else if(act==='undo'){if(undoSnap){Object.assign(data,JSON.parse(undoSnap));undoSnap=null;changed(true);toast('Put back')}}
+  else if(act==='respAll'){const ids=new Set([...document.querySelectorAll('[data-coll="people"][data-field="responsible"]')].map(c=>c.dataset.id));
+    data.people.forEach(p=>{if(ids.has(p.id)&&canEdit(p))p.responsible=!!t.dataset.v});changed(true)}
+  else if(act==='connectPicked')connectPicked();
+  else if(act==='selfPicked')selfPicked();
+  else if(act==='pickAll'){document.querySelectorAll('[data-pick]').forEach(c=>{c.checked=true;picked.add(c.dataset.pick)});updatePickUI()}
+  else if(act==='pickNone'){picked.clear();document.querySelectorAll('[data-pick]').forEach(c=>{c.checked=false});updatePickUI()}
+  else if(act==='paste')pasteCells(t.dataset.kind);
+  else if(act==='sort')runSort();
+  else if(act==='prevRes'){data.resultIdx--;persist();render()}
+  else if(act==='nextRes'){data.resultIdx++;persist();render()}
+  else if(act==='pin'){const r=curResult(),p=byId('people',id);if(r&&r.assign[id]&&canEdit(p)){p.fixedHotel=r.assign[id];persist();render()}}
+  else if(act==='unpin'){if(canEdit(byId('people',id))){byId('people',id).fixedHotel='';persist();render()}}
+  else if(act==='merge')mergeImport($('#mergeBox').value);
+  else if(act==='cloudSignOut')cloudSignOut();
+  else if(act==='cloudAdopt')cloudAdoptLocal();
+  else if(act==='cloudImport'){if(!restricted()&&confirm('Load a saved file into the cloud? It replaces what everyone sees now.'))$('#filePick').click()}
+  else if(act==='closeNotice')$('#notice').innerHTML='';
+  else if(act==='copyNotice'){(navigator.clipboard?navigator.clipboard.writeText(noticeText):Promise.reject()).then(()=>toast('Copied'),()=>{const r=document.createRange();r.selectNodeContents($('#notice pre'));const g=getSelection();g.removeAllRanges();g.addRange(r);toast('Text selected — press Cmd+C')})}
+  else if(act==='newFile')newFile();
+  else if(act==='openFile')openFile();
+  else if(act==='reconnect')reconnect();
+  else if(act==='backup'){if(!restricted())backup()}
+  else if(act==='wipe'){if(!restricted()&&confirm('Erase all guests, places, beaches and connections? This empties the shared copy for everyone, or the connected data file. Take a backup copy first if you might want this back.')){data=blank();changed(false)}}
+});
+
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.coll){
+    const o=byId(t.dataset.coll,t.dataset.id);if(!o)return;const f=t.dataset.field;
+    if(!canEdit(o)){scheduleRender();return}
+    if(t.type==='checkbox')o[f]=t.checked;
+    else if(t.type==='number')o[f]=t.value===''?(f==='lat'||f==='lng'?'':f==='likely'?100:0):(f==='lat'||f==='lng'?+t.value:Math.min(f==='weight'||f==='likely'?100:1e6,Math.max(f==='size'||f==='weight'||(f==='rooms'&&t.dataset.coll==='people')?1:0,Math.round(+t.value))));
+    else{const was=o[f];o[f]=t.value;
+      // typing a second name into an entry makes it count for both, unless the count was set by hand
+      if(t.dataset.coll==='people'&&f==='name'&&partySize(o)===countNames(was))o.size=countNames(t.value)}
+    const structural=!(['notes','url','location','email','list','likely'].includes(f))&&t.dataset.coll!=='beaches';
+    changed(structural);
+  }else if(t.dataset.dist){
+    if(restricted()){scheduleRender();return}
+    if(t.value==='')delete data.distances[t.dataset.dist];else data.distances[t.dataset.dist]=fromUnit(Math.max(0,+t.value));
+    changed(true);
+  }else if(t.id==='pList'){pickList=t.value;scheduleRender()
+  }else if(t.id==='pW'){pickWeight=Math.min(100,Math.max(1,Math.round(+t.value||1)));t.value=pickWeight;updatePickUI()
+  }else if(t.id==='lFilter'){listFilter=t.value;scheduleRender()
+  }else if(t.id==='unitSel'){if(!restricted()){data.settings.unit=t.value;changed(false)}}
+  else if(t.id==='nearScale'){const v=+t.value;if(v>0&&!restricted()){data.settings.nearScaleKm=fromUnit(v);changed(true)}}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='gFilter'){guestFilter=e.target.value;scheduleRender()}
+  if(e.target.id==='eFilter'){edgeFilter=e.target.value;scheduleRender()}
+  if(e.target.id==='pFilter'){pickFilter=e.target.value;scheduleRender()}
+  if(e.target.id==='pW'){const v=Math.round(+e.target.value);if(v>=1&&v<=100){pickWeight=v;updatePickUI()}}
+  if(e.target.id&&e.target.id.startsWith('paste-')&&e.target.tagName==='TEXTAREA')pastePreview(e.target.id.slice(6));
+});
+
+
+// ---------- Cloud mode: shared editing through Firebase (project nate-s-apps) ----------
+// Opened from a web address, the tracker signs in with Google and keeps its data in Firestore, live for every editor.
+// Opened as a file on a computer (or on localhost), it stays in local mode and saves to a JSON file as before.
+const CLOUD = window.__FORCE_CLOUD!=null ? !!window.__FORCE_CLOUD
+  : ((/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))||/[?&]cloud=1\b/.test(location.search));
+const CLOUD_CFG={
+  firebase:{apiKey:"AIzaSyCZZZvnbUYTzlE9Pbm-87zX6gaRo3jK5UM",authDomain:"nate-s-apps.firebaseapp.com",projectId:"nate-s-apps",storageBucket:"nate-s-apps.firebasestorage.app",messagingSenderId:"300595266070",appId:"1:300595266070:web:4a3700ba085c4f58412b37"},
+  GOOGLE_CLIENT_ID:"300595266070-vdklij9n259gb17rge1n9hovpi0ul1vm.apps.googleusercontent.com",
+  ADMIN_EMAILS:["nate.ackerman@gmail.com"],
+  APP_KEY:"wedding",          // access/{uid}.apps.wedding must be true (shared access framework)
+  COLLECTION:"wd_tracker",    // Firestore: wd_tracker/{people|hotels|beaches|edges|misc}, for everyone with the app
+  PRIVATE:"wd_private",       // Firestore: wd_private/main, subsidy and sorting warnings, full access only
+  FULL_ROLE:"full"            // access/{uid}.roles.wedding contains "full"; without it the account has partial access
+};
+const cloud={fb:null,state:CLOUD?'starting':'off',user:null,email:'',role:'full',raw:{},got:{},exists:{},remote:null,unsub:[],dirty:false,inFlight:0,lastSaved:null,renderDeferred:false,msg:''};
+// Two levels of access. "Full" sees everything. "Partial" never receives who is subsidised: that lives in a
+// separate collection (wd_private) which the security rules only release to full-access accounts.
+const restricted=()=>CLOUD&&cloud.role==='partial';
+const J=x=>JSON.stringify(x);
+const clean=x=>JSON.parse(JSON.stringify(x)); // Firestore rejects undefined; a JSON round trip removes it
+const toMap=arr=>{const m={};for(const x of arr)m[x.id]=x;return m};
+// What is stored where. Map parts are merged entry by entry; field parts are replaced whole.
+const mapParts=()=>[...COLLS.map(k=>({k,doc:k,field:'items'})),...(restricted()?[]:[{k:'subsidy',doc:'private',field:'subsidy'}])];
+const fieldParts=()=>[{k:'distances',doc:'misc'},{k:'settings',doc:'misc'},{k:'results',doc:'misc'},...(restricted()?[]:[{k:'warnings',doc:'private'}])];
+const cloudDocs=()=>[...COLLS,'misc',...(restricted()?[]:['private'])];
+const cloudRef=d=>d==='private'?cloud.fb.doc(cloud.fb.db,CLOUD_CFG.PRIVATE,'main'):cloud.fb.doc(cloud.fb.db,CLOUD_CFG.COLLECTION,d);
+// The stored shape: each list as a map of id -> record. Subsidy and sorting warnings are split off into the private part.
+function cloudLocal(){
+  ensureOrder();
+  const o={distances:data.distances,settings:data.settings,results:data.results.map(r=>{const c=Object.assign({},r);delete c.warnings;return c})};
+  for(const k of COLLS)o[k]=toMap(data[k]);
+  o.people={};for(const p of data.people){const c=Object.assign({},p);delete c.subsidy;o.people[p.id]=c}
+  if(!restricted()){
+    // Only guests who ARE subsidised get an entry; no entry means none. A guest whose entry has not arrived yet is then
+    // never mistaken for a local change, so nobody's support level can be overwritten by a slow connection.
+    o.subsidy={};for(const p of data.people)if(p.subsidy&&p.subsidy!=='none')o.subsidy[p.id]=p.subsidy;
+    o.warnings={};for(const r of data.results)if(r.warnings&&r.warnings.length)o.warnings['s'+r.seed]=r.warnings;
+  }
+  return clean(o);
+}
+function cloudFromRaw(raw){
+  const m=raw.misc||{}, pv=raw.private||{};
+  const o={distances:m.distances||{},settings:m.settings||blank().settings,results:Array.isArray(m.results)?m.results:[]};
+  for(const k of COLLS)o[k]=(raw[k]&&raw[k].items)||{};
+  if(!restricted()){o.subsidy=pv.subsidy||{};o.warnings=pv.warnings||{}}
+  return clean(o);
+}
+function cloudApply(state){ // stored shape -> the arrays the rest of the app uses
+  state=clean(state); // a private copy: editing on screen must never alter the record of what the server last sent
+  const keep={resultIdx:data.resultIdx,stale:data.stale,n:data.results.length};
+  const d={version:1,distances:state.distances,settings:state.settings,results:state.results};
+  for(const k of COLLS)d[k]=Object.values(state[k]);
+  for(const p of d.people){ // older saves kept subsidy inside the guest record; it is moved out on the next save
+    if(restricted())p.subsidy='none';
+    else p.subsidy=(state.subsidy&&state.subsidy[p.id])||p.subsidy||'none';
+  }
+  for(const r of d.results)r.warnings=restricted()?[]:((state.warnings&&state.warnings['s'+r.seed])||r.warnings||[]);
+  data=normalize(d);
+  data.resultIdx=data.results.length!==keep.n?data.results.length-1:Math.min(keep.resultIdx,data.results.length-1);
+  data.stale=keep.stale&&data.results.length>0;
+}
+const typingNow=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'&&$('#main').contains(a)};
+const cloudSoon=()=>{cloud.dirty=true;clearTimeout(saveT);saveT=setTimeout(cloudPush,250)};
+
+// Data the earlier, local-only version saved in this browser at this address. Cloud mode never changes or deletes it.
+function cloudFindLocal(){
+  try{const raw=localStorage.getItem(LS_KEY);if(!raw)return null;const d=normalize(JSON.parse(raw));
+    return d.people.length||d.hotels.length||d.beaches.length||d.edges.length?d:null}catch(e){return null}
+}
+const cloudIsEmpty=()=>!data.people.length&&!data.hotels.length&&!data.beaches.length&&!data.edges.length;
+function cloudAdoptLocal(){
+  const d=cloudFindLocal();if(!d||restricted())return;
+  if(!cloudIsEmpty()&&!confirm('Replace what is in the cloud now with the data saved in this browser?'))return;
+  data=d;persist();render();toast(`Brought in ${d.people.length} guest lines, ${d.hotels.length} places and ${d.edges.length} connections`);
+}
+// A snapshot arrived. Merge entry by entry: what others changed comes in, what I have changed but not yet sent is kept.
+function cloudMerge(){
+  if(!cloudDocs().every(p=>cloud.got[p]))return;
+  const R=cloudFromRaw(cloud.raw);
+  if(!cloud.remote){cloud.remote=R;cloudApply(R);cloud.state='ready';tab='guests';render();updateFileUI();
+    if(J(cloudLocal())!==J(R))persist(); // tidy-ups made while loading (defaults, order numbers, moving subsidy out) are written back once
+    return}
+  const O=cloud.remote, L=cloudLocal(), before=J(L), out={};
+  for(const {k} of mapParts()){const r=Object.assign({},R[k]);
+    for(const id in L[k])if(!(id in O[k])||J(L[k][id])!==J(O[k][id]))r[id]=L[k][id]; // added or edited here, not yet sent
+    for(const id in O[k])if(!(id in L[k]))delete r[id];                                // removed here, not yet sent
+    out[k]=r}
+  for(const {k} of fieldParts())out[k]=J(L[k])!==J(O[k])?L[k]:R[k];
+  cloud.remote=R;
+  if(J(out)!==before){cloudApply(out);if(typingNow())cloud.renderDeferred=true;else scheduleRender()}
+  if(J(cloudLocal())!==J(R))cloudSoon();else cloud.dirty=false;
+  updateFileUI();
+}
+document.addEventListener('focusout',()=>{if(cloud.renderDeferred){cloud.renderDeferred=false;scheduleRender()}});
+
+// Send only what differs from the last state seen from the server.
+function cloudPush(){
+  if(!CLOUD||cloud.state!=='ready'||!cloud.remote)return;
+  const fb=cloud.fb, L=cloudLocal(), R=cloud.remote, jobs=[];
+  const whole=(d,obj)=>cloud.exists[d]?fb.updateDoc(cloudRef(d),obj):fb.setDoc(cloudRef(d),obj,{merge:true});
+  for(const {k,doc,field} of mapParts()){
+    const args=[];let n=0;
+    for(const id in L[k])if(!(id in R[k])||J(L[k][id])!==J(R[k][id])){args.push(new fb.FieldPath(field,id),L[k][id]);n++}
+    for(const id in R[k])if(!(id in L[k])){args.push(new fb.FieldPath(field,id),fb.deleteField());n++}
+    if(!n)continue;
+    if(!cloud.exists[doc]||n>300)jobs.push(whole(doc,{[field]:L[k]})); // first write, or a wholesale change such as loading a file
+    else jobs.push(fb.updateDoc(cloudRef(doc),...args));
+  }
+  const byDoc={};for(const {k,doc} of fieldParts())if(J(L[k])!==J(R[k]))(byDoc[doc]=byDoc[doc]||{})[k]=L[k];
+  for(const d in byDoc)jobs.push(whole(d,byDoc[d]));
+  if(!jobs.length){cloud.dirty=false;updateFileUI();return}
+  cloud.inFlight++;updateFileUI();
+  Promise.all(jobs).then(()=>{cloud.lastSaved=new Date();cloud.msg=''},
+    e=>{cloud.msg='Not saved';notice('A change could not be saved to the cloud',(e&&e.code?e.code+': ':'')+(e&&e.message||e)+'\n\nYour change is still on this screen. Check your connection, then make any small edit to try again.')})
+   .then(()=>{cloud.inFlight--;updateFileUI()});
+}
+
+function cloudListen(){
+  const fb=cloud.fb;cloudStop();cloud.state='loading';cloud.raw={};cloud.got={};cloud.exists={};cloud.remote=null;render();
+  for(const p of cloudDocs())cloud.unsub.push(fb.onSnapshot(cloudRef(p),
+    snap=>{cloud.raw[p]=snap.exists()?snap.data():null;cloud.exists[p]=snap.exists();cloud.got[p]=true;cloudMerge()},
+    e=>{cloudStop();cloud.state=e&&e.code==='permission-denied'?'noaccess':'error';cloud.msg=(e&&e.message)||String(e);render();updateFileUI()}));
+}
+function cloudStop(){cloud.unsub.forEach(u=>{try{u()}catch(e){}});cloud.unsub=[]}
+
+// Shared access framework: note the sign-in in directory/{uid}, claim a pending invite on first sign-in,
+// then require access/{uid}.apps.wedding (the admin always has access).
+async function cloudEnsureAccess(user){
+  const fb=cloud.fb, email=(user.email||'').toLowerCase();
+  fb.setDoc(fb.doc(fb.db,'directory',user.uid),{email,displayName:user.displayName||'',lastSeen:fb.serverTimestamp()},{merge:true}).catch(()=>{});
+  if(CLOUD_CFG.ADMIN_EMAILS.includes(email))return 'full';
+  let acc=await fb.getDoc(fb.doc(fb.db,'access',user.uid)).catch(()=>null);
+  if(!(acc&&acc.exists())&&email){
+    const inv=await fb.getDoc(fb.doc(fb.db,'invites',email)).catch(()=>null);
+    if(inv&&inv.exists()){
+      const v=inv.data(), apps=v.apps||{}, roles=v.roles||{};
+      try{await fb.setDoc(fb.doc(fb.db,'access',user.uid),{apps,roles,claimedAt:fb.serverTimestamp(),claimedEmail:email});
+        await fb.deleteDoc(fb.doc(fb.db,'invites',email)).catch(()=>{});
+        acc=await fb.getDoc(fb.doc(fb.db,'access',user.uid))}catch(e){console.warn('Invite claim failed',e)}
+    }
+  }
+  if(!(acc&&acc.exists()&&acc.data().apps&&acc.data().apps[CLOUD_CFG.APP_KEY]===true))return '';
+  const roles=(acc.data().roles||{})[CLOUD_CFG.APP_KEY];
+  return Array.isArray(roles)&&roles.includes(CLOUD_CFG.FULL_ROLE)?'full':'partial';
+}
+// Called by the module script at the bottom of the page once the Firebase libraries have loaded.
+function cloudStart(fb){
+  cloud.fb=fb;
+  fb.onAuthStateChanged(fb.auth,async user=>{
+    cloudStop();cloud.user=user;cloud.email=user?(user.email||'').toLowerCase():'';
+    if(!user){cloud.state='signin';data=blank();render();updateFileUI();return}
+    cloud.state='checking';render();updateFileUI();
+    let ok='';try{ok=await cloudEnsureAccess(user)}catch(e){cloud.state='error';cloud.msg=e.message||String(e);render();return}
+    if(cloud.user!==user)return;
+    if(!ok){cloud.state='noaccess';render();updateFileUI();return}
+    cloud.role=ok;
+    cloudListen();
+  });
+}
+function cloudSignOut(){cloudStop();if(cloud.fb)cloud.fb.signOut(cloud.fb.auth)}
+function cloudSetupSignin(){
+  const el=$('#gisButton');if(!el||!cloud.fb)return;
+  const fb=cloud.fb, fail=e=>notice('Sign-in failed',(e&&e.code?e.code+': ':'')+(e&&e.message||e));
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){ // the Google button needs the real site; on a test machine use a pop-up
+    el.innerHTML='<button class="btn primary">Sign in with Google</button>';
+    el.firstChild.onclick=()=>fb.signInWithPopup(fb.auth,new fb.GoogleAuthProvider()).catch(fail);return}
+  const tryInit=()=>{
+    if(!$('#gisButton'))return;
+    if(!(window.google&&google.accounts&&google.accounts.id))return setTimeout(tryInit,150);
+    google.accounts.id.initialize({client_id:CLOUD_CFG.GOOGLE_CLIENT_ID,callback:resp=>fb.signInWithCredential(fb.auth,fb.GoogleAuthProvider.credential(resp.credential)).catch(fail)});
+    google.accounts.id.renderButton($('#gisButton'),{theme:'outline',size:'large',text:'signin_with'});
+  };
+  tryInit();
+}
+function renderGate(){
+  $('#nav').innerHTML='';
+  const box=h=>`<div class="card" style="max-width:460px;margin:60px auto;text-align:center;padding:26px">${h}</div>`;
+  const st=cloud.state;
+  $('#main').innerHTML=box(
+    st==='signin'?`<h2>Sign in to open the tracker</h2><p class="sub">Only people who have been given access can see or change the guest list.</p><div id="gisButton" style="display:inline-block;min-height:44px"></div>`
+   :st==='noaccess'?`<h2>No access yet</h2><p>${esc(cloud.email||'This account')} has not been given access to the wedding tracker. Ask Nate to add you, then reload this page.</p><button class="btn" data-act="cloudSignOut">Sign out</button>`
+   :st==='error'?`<h2>Could not open the tracker</h2><p class="sub">${esc(cloud.msg)}</p><button class="btn" onclick="location.reload()">Try again</button> <button class="btn" data-act="cloudSignOut">Sign out</button>`
+   :`<h2>${st==='loading'?'Loading the guest list…':st==='checking'?'Checking access…':'Starting…'}</h2>`);
+  if(st==='signin')cloudSetupSignin();
+}
+function updateCloudUI(){
+  const el=$('#fileUI');if(cloud.state!=='ready'){el.innerHTML=cloud.user?`<span>${esc(cloud.email)}</span><button class="btn" data-act="cloudSignOut">Sign out</button>`:'';return}
+  const saving=cloud.inFlight>0||cloud.dirty;
+  const status=cloud.msg?`<span class="bad">${esc(cloud.msg)}</span>`
+    :saving?`<span>Saving…</span>`
+    :`<span class="ok" title="Shared with everyone who has access. Changes appear for them straight away.">Saved to the cloud${cloud.lastSaved?' · '+cloud.lastSaved.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'}):''}</span>`;
+  el.innerHTML=status+`<span title="Signed in with ${restricted()?'partial':'full'} access">${esc(cloud.email)}${restricted()?' · partial access':''}</span>`
+    +(restricted()?'':`<button class="btn" data-act="backup" title="Download a dated copy to this computer">Backup copy</button><button class="btn" data-act="cloudImport" title="Replace the shared data with a saved file">Load file</button>`)
+    +`<button class="btn" data-act="cloudSignOut">Sign out</button>`;
+}
+window.addEventListener('beforeunload',e=>{if(CLOUD&&(cloud.inFlight>0||cloud.dirty)){e.preventDefault();e.returnValue=''}});
+
+// ---------- Data file: every change is written to a JSON file on this computer ----------
+const JSON_TYPES=[{description:'JSON',accept:{'application/json':['.json']}}];
+function idb(){return new Promise((res,rej)=>{const q=indexedDB.open('wedding-tracker',1);q.onupgradeneeded=e=>e.target.result.createObjectStore('handles');q.onsuccess=e=>res(e.target.result);q.onerror=rej})}
+async function rememberHandle(h){try{const db=await idb();db.transaction('handles','readwrite').objectStore('handles').put(h,'last')}catch(e){}}
+async function lastHandle(){try{const db=await idb();return await new Promise(res=>{const q=db.transaction('handles').objectStore('handles').get('last');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+function updateFileUI(){
+  if(CLOUD){updateCloudUI();return}
+  const el=$('#fileUI');let h;
+  if(!hasFS)h=`<span class="bad" title="Saving straight to a file needs Chrome or Edge. In this browser your data is kept in the browser only.">Not saving to a file — open in Chrome or Edge</span><button class="btn" data-act="openFile">Open data file</button>`;
+  else if(!fileHandle)h=`<span class="bad">Not saving to a file yet</span><button class="btn primary" data-act="newFile">Create data file</button><button class="btn" data-act="openFile">Open data file</button>`;
+  else if(!fileOK)h=`<span class="bad">${fileErr?esc(fileErr):'Not connected to '+esc(fileHandle.name)}</span><button class="btn primary" data-act="reconnect">Reconnect to ${esc(fileHandle.name)}</button><button class="btn" data-act="openFile">Open another</button>`;
+  else h=`<span class="ok" title="Every change is written to this file automatically">Saving to ${esc(fileHandle.name)}${lastSaved?' · saved '+lastSaved.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'}):''}</span><button class="btn" data-act="newFile" title="Start saving to a different file">Save as</button><button class="btn" data-act="openFile">Open</button>`;
+  el.innerHTML=h+`<button class="btn" data-act="backup" title="Download a separate dated copy">Backup copy</button>`;
+}
+async function writeFile(){
+  if(!fileHandle||!fileOK){updateFileUI();return}
+  if(writing){dirty=true;return}
+  writing=true;
+  try{const w=await fileHandle.createWritable();await w.write(JSON.stringify(data,null,2));await w.close();lastSaved=new Date();fileErr=''}
+  catch(e){fileOK=false;fileErr='Could not write to '+fileHandle.name;notice('Could not save to the data file',`${fileHandle.name}\n${e.name}: ${e.message}`)}
+  writing=false;
+  if(dirty){dirty=false;writeFile();return}
+  updateFileUI();
+}
+function parseTracker(text){const j=JSON.parse(text);if(!Array.isArray(j.people)||!Array.isArray(j.hotels))throw new Error('not a wedding tracker file');return normalize(j)}
+async function newFile(){
+  try{const h=await showSaveFilePicker({suggestedName:'wedding-tracker.json',types:JSON_TYPES});
+    fileHandle=h;fileOK=true;fileErr='';rememberHandle(h);await writeFile();toast('Now saving to '+h.name)}
+  catch(e){if(e.name!=='AbortError')notice('Could not create that file',`${e.name}: ${e.message}`)}
+}
+async function openFile(){
+  if(!window.showOpenFilePicker){$('#filePick').click();return}
+  try{const [h]=await showOpenFilePicker({types:JSON_TYPES});const text=await (await h.getFile()).text();
+    let d;try{d=parseTracker(text)}catch(e){toast('Could not open '+h.name+': '+e.message);return}
+    if((data.people.length||data.hotels.length)&&!confirm('Replace what is on screen with the contents of '+h.name+'?'))return;
+    fileHandle=h;fileOK=(await h.requestPermission({mode:'readwrite'}))==='granted';fileErr='';rememberHandle(h);
+    data=d;try{localStorage.setItem(LS_KEY,JSON.stringify(data))}catch(e){}
+    render();updateFileUI();toast('Opened '+h.name)}
+  catch(e){if(e.name!=='AbortError')notice('Could not open that file',`${e.name}: ${e.message}`)}
+}
+// Take up a remembered file: use whichever of the file and this browser's copy was saved most recently.
+async function adoptFile(){
+  try{const text=await (await fileHandle.getFile()).text();
+    if(text.trim()){let d;try{d=parseTracker(text)}catch(e){fileOK=false;fileErr=fileHandle.name+' could not be read';updateFileUI();return}
+      const localEmpty=!data.people.length&&!data.hotels.length&&!data.beaches.length;
+      if(localEmpty||(d.savedAt||0)>=(data.savedAt||0)){data=d;try{localStorage.setItem(LS_KEY,JSON.stringify(data))}catch(e){}}}
+    fileOK=true;fileErr='';render();await writeFile()}
+  catch(e){fileOK=false;fileErr=fileHandle.name+' is missing or was moved';updateFileUI()}
+}
+async function reconnect(){
+  try{if((await fileHandle.requestPermission({mode:'readwrite'}))==='granted')await adoptFile();else toast('Permission was not given')}catch(e){notice('Could not reconnect to the data file',`${e.name}: ${e.message}`)}
+}
+function backup(){
+  const p=n=>String(n).padStart(2,'0'),t=new Date(),stamp=`${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`wedding-tracker-backup-${stamp}.json`;a.click();URL.revokeObjectURL(a.href);toast('Downloaded '+a.download);
+}
+$('#filePick').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=parseTracker(await f.text());if((data.people.length||data.hotels.length)&&!confirm('Replace what is on screen with the contents of '+f.name+'?'))return;data=d;persist();render();toast('Opened '+f.name)}catch(err){toast('Could not open: '+err.message)}});
+async function initFile(){
+  updateFileUI();if(!hasFS)return;
+  const h=await lastHandle();if(!h)return;
+  fileHandle=h;
+  try{if((await h.queryPermission({mode:'readwrite'}))==='granted')await adoptFile()}catch(e){}
+  updateFileUI();
+}
+
+if(CLOUD){render();updateFileUI()}else{loadLocal();render();initFile()}
+</script>
+<script type="module">
+// Cloud mode only: load Firebase and Google sign-in, then hand them to cloudStart(). Nothing here runs for a local file.
+if (CLOUD) {
+  const V = "https://www.gstatic.com/firebasejs/10.12.0/";
+  try {
+    const [appM, fsM, authM] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-firestore.js"), import(V + "firebase-auth.js")]);
+    const gis = document.createElement("script"); gis.src = "https://accounts.google.com/gsi/client"; gis.async = true; document.head.appendChild(gis);
+    const app = appM.initializeApp(CLOUD_CFG.firebase);
+    cloudStart({ db: fsM.getFirestore(app), auth: authM.getAuth(app),
+      doc: fsM.doc, getDoc: fsM.getDoc, setDoc: fsM.setDoc, updateDoc: fsM.updateDoc, deleteDoc: fsM.deleteDoc, onSnapshot: fsM.onSnapshot,
+      deleteField: fsM.deleteField, FieldPath: fsM.FieldPath, serverTimestamp: fsM.serverTimestamp,
+      onAuthStateChanged: authM.onAuthStateChanged, signInWithCredential: authM.signInWithCredential, signInWithPopup: authM.signInWithPopup,
+      GoogleAuthProvider: authM.GoogleAuthProvider, signOut: authM.signOut });
+  } catch (e) {
+    cloud.state = "error"; cloud.msg = "The sign-in and storage libraries could not be loaded. Check your connection and reload. (" + (e && e.message || e) + ")"; render();
+  }
+}
+</script>
+</body>
+</html>

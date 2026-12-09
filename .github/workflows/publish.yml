@@ -1,11 +1,11 @@
 name: Publish site
 
-# Copies everything in public/ to the web server whenever main changes.
+# Copies everything in invitation/public/ to the web server whenever main changes.
 # The server's data/ folder (guest list, admins, RSVPs) is never touched.
 on:
   push:
     branches: [main]
-    paths: ['public/**', '.github/workflows/publish.yml']
+    paths: ['invitation/public/**', '.github/workflows/publish.yml']
   workflow_dispatch:
 
 concurrency: publish
@@ -33,4 +33,4 @@ jobs:
       - name: Publish
         run: |
           rsync -rltz --delete --omit-dir-times --exclude 'data/' \
-            public/ "deploy@$DEPLOY_HOST:$SITE_DIR/"
+            invitation/public/ "deploy@$DEPLOY_HOST:$SITE_DIR/"

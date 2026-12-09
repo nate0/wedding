@@ -1,0 +1,27 @@
+Paste this block into the Firestore rules for the nate-s-apps project, inside
+"match /databases/{database}/documents { ... }", next to the other app blocks
+(for example just above the MANDARIN QUEST section). Do not replace anything
+that is already there. It uses the existing hasApp() and hasRole() functions.
+(If you already pasted the earlier one-rule version, replace that block with this.)
+
+    // ════════════════════════════════════════════════════════════
+    //  WEDDING TRACKER  (app key: 'wedding')  — wedding_tracker.html
+    //  Two levels of access:
+    //    • apps.wedding == true            → partial: guests, hotels,
+    //      beaches, connections and sorting results (wd_tracker).
+    //    • roles.wedding contains 'full'   → also who is subsidised
+    //      and the sorter's warnings (wd_private).
+    //  wd_tracker docs: people, hotels, beaches, edges (each
+    //  { items: { id: record } }) and misc. wd_private doc: main.
+    // ════════════════════════════════════════════════════════════
+    match /wd_tracker/{docId} {
+      allow read, write: if hasApp('wedding');
+    }
+    match /wd_private/{docId} {
+      allow read, write: if hasApp('wedding') && hasRole('wedding', 'full');
+    }
+
+Granting access (access/{uid}, or invites/{email} for someone who has not signed in yet):
+  Partial access:  { apps: { wedding: true }, roles: {} }
+  Full access:     { apps: { wedding: true }, roles: { wedding: ['full'] } }
+Your own admin account always has full access.

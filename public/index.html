@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nate & Kerry</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/fraunces/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/figtree/index.css">
+<style>
+  :root {
+    --spruce: #33565f;
+    --spruce-deep: #233f47;
+    --mist: #d6edf8;
+    --paper: #fdfeff;
+    --marigold: #cfa75e;
+    --plum: #2c6c84;
+    --ink: #263338;
+    --ink-soft: #485c63;
+    --line: #d3dfe0;
+    --display: "Fraunces Variable", "Fraunces", Georgia, serif;
+    --body: "Figtree Variable", "Figtree", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--mist); color: var(--ink);
+    font-family: var(--body); font-size: 17px; line-height: 1.55;
+    padding-bottom: 40px; min-height: 100vh;
+  }
+  /* painted beach backdrop: background.jpg sits at the bottom of the page, pale sky colour above it. */
+  .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #e4f0f6; }
+  .paint {
+    position: absolute; left: 0; right: 0; top: 0; height: 100%; will-change: transform;
+    background: linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,.18)), url("background.jpg") center bottom / max(100vw, 760px) auto no-repeat #e4f0f6;
+  }
+  h1, h2, h3 { font-family: var(--display); font-weight: 500; line-height: 1.1; margin: 0; }
+  h2 { font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -0.015em; margin-bottom: 0.4em; }
+  h3 { font-size: 1.45rem; }
+  p { margin: 0 0 1em; max-width: 62ch; }
+  a { color: var(--plum); text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; }
+
+  /* ---------- top tabs ---------- */
+  header.bar {
+    position: sticky; top: 0; z-index: 20; background: var(--spruce); color: var(--paper);
+    display: flex; align-items: center; gap: 24px; padding: 0 clamp(16px, 4vw, 48px);
+  }
+  .monogram { font-family: var(--display); font-size: 1.35rem; font-style: italic; white-space: nowrap; padding: 14px 0; }
+  nav[role="tablist"] { display: flex; gap: 4px; overflow-x: auto; margin-left: auto; scrollbar-width: none; }
+  nav[role="tablist"]::-webkit-scrollbar { display: none; }
+  .tab {
+    appearance: none; background: none; border: 0; color: #d3e2e4; cursor: pointer;
+    font: 500 1rem var(--body); padding: 18px 14px 15px; border-bottom: 3px solid transparent; white-space: nowrap;
+  }
+  .tab:hover { color: var(--paper); }
+  .tab[aria-selected="true"] { color: var(--paper); border-bottom-color: var(--marigold); }
+
+  main { max-width: 1120px; margin: 0 auto; padding: clamp(28px, 6vw, 72px) clamp(16px, 4vw, 48px); }
+  section[role="tabpanel"][hidden] { display: none; }
+  .panel ul { margin: 0.7em 0 0; padding-left: 1.2em; } .panel li { margin: 0.25em 0; }
+  .lede { font-size: 1.15rem; color: var(--ink-soft); margin-bottom: 2em; }
+
+  /* ---------- home ---------- */
+  .home { text-align: center; display: flex; flex-direction: column; align-items: center; margin-top: -0.5rem; }
+  .names {
+    font-family: var(--display); font-weight: 400; color: var(--spruce);
+    font-size: clamp(2.3rem, 6.5vw, 4.2rem); line-height: 1.05; letter-spacing: -0.01em;
+    font-variation-settings: "SOFT" 100, "opsz" 144;
+  }
+  .names .amp { font-style: italic; color: var(--marigold); padding: 0 0.12em; }
+  .when { margin: 14px 0 0; }
+  .when .date { font-family: var(--display); font-size: clamp(1.2rem, 2.6vw, 1.5rem); }
+  .when .time, .when .place { color: var(--ink-soft); font-size: 1.05rem; }
+  .arch {
+    width: min(100%, 340px); aspect-ratio: 3 / 4; border-radius: 999px 999px 6px 6px; overflow: hidden;
+    background: linear-gradient(175deg, #a9c6ca, #5f8791); position: relative;
+  }
+  .arch img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph { position: absolute; inset: 0; display: grid; place-items: center; color: #f4fbfe; font-size: 0.95rem; text-align: center; padding: 16px; }
+  .greet { font-family: var(--display); font-style: italic; font-size: 1.25rem; margin: 0 0 0.3em; color: var(--plum); }
+  .std { font-family: var(--display); font-style: italic; font-size: clamp(1.3rem, 3vw, 1.7rem); color: var(--marigold); margin: 0 0 0.2em; letter-spacing: 0.02em; }
+  .home-links { margin: 22px 0 clamp(22px, 4vw, 34px); display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  .btn {
+    appearance: none; border: 0; cursor: pointer; text-decoration: none; display: inline-block;
+    background: var(--spruce); color: var(--paper); font: 600 1rem var(--body);
+    padding: 12px 22px; border-radius: 999px;
+  }
+  .btn:hover { background: var(--spruce-deep); }
+  .btn.quiet { background: transparent; color: var(--spruce); box-shadow: inset 0 0 0 2px var(--spruce); }
+  .btn.pay { background: var(--marigold); color: var(--ink); }
+  .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--plum); text-decoration: underline; cursor: pointer; text-underline-offset: 3px; }
+
+  /* ---------- schedule ---------- */
+  .day { margin-top: 2.2em; }
+  .day h3 { color: var(--plum); font-style: italic; margin-bottom: 0.3em; }
+  .event { position: relative; display: grid; grid-template-columns: 9.5rem 1fr auto; gap: 4px 16px; padding: 18px 8px; border-top: 1px solid var(--line); align-items: baseline; }
+  .event .t { font-family: var(--display); font-size: 1.2rem; }
+  .event .n { font-weight: 600; font-size: 1.1rem; }
+  .event .w { color: var(--ink-soft); }
+  .event .hint { color: var(--plum); font-size: 0.95rem; text-decoration: underline; text-underline-offset: 3px; }
+  .event.has-more { cursor: pointer; }
+  .event.has-more:hover, .event.has-more.open { background: rgba(253, 254, 255, 0.6); }
+  /* details: shown inline when tapped; on devices with a mouse they float under the row on hover */
+  .event .more { display: none; grid-column: 2 / -1; background: var(--paper); border-radius: 8px; padding: 14px 18px; margin-top: 8px; max-width: 36rem; box-shadow: 0 6px 24px rgba(35, 63, 71, 0.18); }
+  .event.open .more { display: block; }
+  @media (hover: hover) {
+    .event.has-more:hover .more, .event.has-more:focus-visible .more { display: block; }
+    .event .more { position: absolute; left: calc(9.5rem + 24px); top: calc(100% - 10px); z-index: 5; margin: 0; }
+  }
+  .seealso { margin-top: 2em; font-size: 1.1rem; }
+
+  /* ---------- photos ---------- */
+  .album { columns: 3 240px; column-gap: 18px; }
+  .shot { break-inside: avoid; margin: 0 0 18px; background: var(--paper); border-radius: 6px; overflow: hidden; cursor: pointer; border: 0; padding: 0; width: 100%; text-align: left; font: inherit; color: inherit; display: block; }
+  .shot .img { position: relative; background: linear-gradient(150deg, #a9c6ca, #5f8791); }
+  .shot:nth-child(3n) .img { background: linear-gradient(150deg, #eebfab, #cb7c64); }
+  .shot:nth-child(4n+1) .img { background: linear-gradient(150deg, #f4e8d9, #dcc3ae); }
+  .shot img { width: 100%; display: block; }
+  .shot .cap { padding: 12px 14px 14px; font-size: 0.97rem; }
+  dialog { border: 0; padding: 0; background: var(--paper); border-radius: 8px; max-width: min(92vw, 900px); width: 100%; }
+  dialog::backdrop { background: rgba(35, 63, 71, 0.85); }
+  dialog .big { position: relative; background: var(--spruce); min-height: 40vh; }
+  dialog .big img { width: 100%; max-height: 72vh; object-fit: contain; display: block; }
+  dialog .foot { display: flex; gap: 16px; align-items: center; padding: 14px 18px; }
+  dialog .foot p { margin: 0; flex: 1; }
+
+  /* ---------- panels, forms ---------- */
+  .panel { background: var(--paper); border-radius: 10px; padding: clamp(20px, 4vw, 36px); margin-top: 20px; }
+  .panel.gift { background: var(--spruce); color: var(--paper); }
+  .panel.gift a { color: var(--marigold); }
+  .panel.offer { box-shadow: inset 6px 0 0 var(--marigold); }
+  .hotel { padding: 16px 0; border-top: 1px solid var(--line); }
+  .hotel:first-of-type { border-top: 0; }
+  .hotel .n { font-weight: 600; }
+  .hotel .w { color: var(--ink-soft); }
+  label { font-weight: 600; display: block; margin-bottom: 6px; }
+  input[type="text"], textarea, select {
+    font: inherit; padding: 11px 14px; border: 2px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); width: 100%; max-width: 26rem;
+  }
+  textarea { max-width: 36rem; min-height: 96px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+  .err { color: #9b1c1c; margin-top: 10px; }
+  .ok { color: var(--spruce); font-weight: 600; margin-top: 14px; }
+  .hello { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; margin-bottom: 4px; }
+  fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 18px 0; }
+  legend { font-family: var(--display); font-size: 1.3rem; padding: 0; float: left; width: 100%; margin-bottom: 4px; }
+  fieldset .w { color: var(--ink-soft); clear: both; margin-bottom: 10px; }
+  .choice { display: flex; gap: 22px; flex-wrap: wrap; }
+  .choice label { font-weight: 400; display: flex; gap: 8px; align-items: center; margin: 0; }
+  .choice input { width: 20px; height: 20px; accent-color: var(--spruce); }
+
+  /* ---------- questions ---------- */
+  details { border-top: 1px solid var(--line); padding: 4px 0; max-width: 46rem; }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; font-family: var(--display); font-size: 1.3rem; padding: 16px 0; list-style-position: outside; }
+  details p { color: var(--ink-soft); }
+
+  @media (max-width: 760px) {
+    .event { grid-template-columns: 1fr; gap: 2px; }
+    .event .more { grid-column: 1; position: static; }
+    header.bar { gap: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<div class="backdrop" aria-hidden="true"><div class="paint" id="paint"></div></div>
+
+<header class="bar">
+  <div class="monogram">N &amp; K</div>
+  <nav role="tablist" aria-label="Pages" id="tabs"></nav>
+</header>
+
+<main>
+  <section role="tabpanel" id="p-home"></section>
+  <section role="tabpanel" id="p-schedule" hidden></section>
+  <section role="tabpanel" id="p-transport" hidden></section>
+  <section role="tabpanel" id="p-photos" hidden></section>
+  <section role="tabpanel" id="p-lodging" hidden></section>
+  <section role="tabpanel" id="p-rsvp" hidden></section>
+  <section role="tabpanel" id="p-questions" hidden></section>
+</main>
+
+<dialog id="lightbox">
+  <div class="big" id="lb-img"></div>
+  <div class="foot"><p id="lb-cap"></p><button class="btn quiet" id="lb-close">Close</button></div>
+</dialog>
+
+
+<script src="site-content.js"></script>
+<script>
+/* ---- talking to the server (api.php) ---- */
+async function call(action, payload) {
+  const opts = payload ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) } : {};
+  const url = "api.php?action=" + action + (payload ? "" : "&t=" + encodeURIComponent(state.code) + (state.countView ? "&view=1" : ""));
+  const r = await fetch(url, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Something went wrong. Try again in a moment.");
+  return d;
+}
+
+/* ===================================================================== */
+const TABS = [["home", "Home"], ["schedule", "Schedule"], ["transport", "Transportation"], ["photos", "Photos"], ["lodging", "Lodging"], ["rsvp", "RSVP"], ["questions", "Questions"]];
+const state = { tab: "home", code: "", guest: null, countView: false };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// The public schedule, plus any invitation-only activities this guest's personal page was sent.
+function scheduleDays() {
+  const priv = (state.guest && state.guest.privateEvents) || [];
+  const asDays = when => priv.filter(e => e.when === when).map(e => ({ day: e.day, events: [{ ...e, page: "" }] }));
+  return [...asDays("before"), ...SITE.schedule, ...asDays("after")];
+}
+const allEvents = () => scheduleDays().flatMap(d => d.events.map(e => ({ ...e, day: d.day })));
+
+const guestOnly = tab => tab === "lodging" || tab === "rsvp";   // these tabs exist only on a guest's personal page
+// Save-the-date mode (saveTheDate: true in site-content.js) shows only Home and Schedule, to everyone.
+const SAVE_THE_DATE = !!SITE.saveTheDate;
+const tabVisible = tab => SAVE_THE_DATE ? (tab === "home" || tab === "schedule") : (state.guest || !guestOnly(tab));
+function go(tab) {
+  if (!TABS.some(t => t[0] === tab) || !tabVisible(tab)) tab = "home";
+  state.tab = tab;
+  document.querySelectorAll("section[role=tabpanel]").forEach(s => s.hidden = s.id !== "p-" + tab);
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  try { history.replaceState(null, "", location.pathname + location.search + "#" + tab); } catch (e) {}
+  window.scrollTo(0, 0);
+}
+
+function renderTabs() {
+  $("tabs").innerHTML = TABS.filter(([id]) => tabVisible(id)).map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-controls="p-${id}" aria-selected="${id === state.tab}">${label}</button>`).join("");
+  $("tabs").onclick = e => { const b = e.target.closest(".tab"); if (b) go(b.dataset.tab); };
+}
+
+function renderHome() {
+  const photo = SITE.heroPhoto ? `<img src="${esc(SITE.heroPhoto)}" alt="${esc(SITE.names.join(" and "))}">` : `<div class="ph">Your photo goes here</div>`;
+  $("p-home").innerHTML = `
+    <div class="home">
+      ${state.guest ? `<p class="greet">Welcome, ${esc(state.guest.first || fullName())}.</p>` : ""}
+      ${SAVE_THE_DATE ? `<p class="std">Save the date</p>` : ""}
+      <h1 class="names">${esc(SITE.names[0])}<span class="amp">&amp;</span>${esc(SITE.names[1])}</h1>
+      <div class="when">
+        <div class="date">${esc(SITE.date)}</div>
+        <div class="place">${esc(SITE.place)}</div>
+        ${SAVE_THE_DATE && SITE.saveTheDateNote ? `<div class="place" style="margin-top:8px">${esc(SITE.saveTheDateNote)}</div>` : ""}
+      </div>
+      <div class="home-links">
+        ${state.guest && !SAVE_THE_DATE ? `<button class="btn" data-go="rsvp">RSVP</button>` : ""}
+        <button class="btn quiet" data-go="schedule">See the schedule</button>
+      </div>
+      <div class="arch">${photo}</div>
+    </div>`;
+}
+
+const whenWhere = e => [e.day, e.time, e.where].filter(Boolean).map(esc).join(", ");
+
+function renderSchedule() {
+  $("p-schedule").innerHTML = `<h2>Schedule</h2><p class="lede">Hover over or tap an item for details.</p>` +
+    scheduleDays().map(d => `<div class="day"><h3>${esc(d.day)}</h3>` + d.events.map(e => `
+      <div class="event${e.details ? " has-more" : ""}" ${e.details ? `tabindex="0" role="button" aria-expanded="false"` : ""}>
+        <div class="t">${esc(e.time)}</div>
+        <div><div class="n">${esc(e.name)}</div>${e.where ? `<div class="w">${esc(e.where)}</div>` : ""}</div>
+        <div>${e.page ? `<a href="${esc(e.page)}">More</a>` : e.details ? `<span class="hint">Details</span>` : ""}</div>
+        ${e.details ? `<div class="more">${esc(e.details)}</div>` : ""}
+      </div>`).join("") + `</div>`).join("") +
+    (SAVE_THE_DATE ? "" : `<p class="seealso">See <button class="linkbtn" data-go="transport">Transportation</button> for the transportation we will provide.</p>`);
+}
+
+function renderTransport() {
+  const t = SITE.transportation || { intro: "", sections: [] };
+  $("p-transport").innerHTML = `<h2>Transportation</h2><p class="lede">${esc(t.intro)}</p>` +
+    t.sections.map(x => `<div class="panel"><h3>${esc(x.title)}</h3><ul>${x.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>`).join("");
+}
+
+function renderPhotos() {
+  $("p-photos").innerHTML = `<h2>Photos</h2><div class="album">` + SITE.photos.map((p, i) => `
+    <button class="shot" data-photo="${i}">
+      <div class="img" ${p.src ? "" : `style="height:${p.h || 260}px"`}>${p.src ? `<img src="${esc(p.src)}" alt="" loading="lazy">` : `<div class="ph">Photo ${i + 1}</div>`}</div>
+      <div class="cap">${esc(p.caption)}</div>
+    </button>`).join("") + `</div>`;
+}
+
+const fullName = () => (state.guest.first + " " + state.guest.last).trim();
+const hello = () => `<div class="hello"><strong>${esc(fullName())}</strong><button class="linkbtn" data-signout>Not you?</button></div>`;
+
+function hotelList() {
+  return `<div class="panel"><h3>Places to stay</h3>` + SITE.hotels.map(h => `
+    <div class="hotel"><div class="n">${esc(h.name)}</div><div class="w">${esc(h.where)}</div><div>${esc(h.note)}</div></div>`).join("") + `</div>`;
+}
+
+function renderLodging() {
+  const el = $("p-lodging");
+  if (!state.guest) { el.innerHTML = ""; return; }
+  const g = state.guest, o = g.offer || {};
+  let extra = "";
+  if (g.lodging === "reduced") {
+    extra = `<div class="panel offer"><h3>Reduced-rate rooms</h3>
+      ${o.description ? `<p>${esc(o.description)}</p>` : ""}
+      ${o.price ? `<p><strong>${esc(o.price)}</strong>${o.payBy ? `. Pay by ${esc(o.payBy)} to hold your room.` : ""}</p>` : ""}
+      ${o.note ? `<p>${esc(o.note)}</p>` : ""}
+      ${/^https:\/\//i.test(o.paymentLink || "") ? `<a class="btn pay" href="${esc(o.paymentLink)}" target="_blank" rel="noopener">Pay for my room</a>` : `<p style="color:var(--ink-soft)">We'll send payment details soon.</p>`}
+    </div>`;
+  }
+  if (g.lodging === "hosted") {
+    const h = g.hosted;
+    extra = `<div class="panel gift"><h3>Your stay is on us</h3>
+      ${o.description ? `<p>${esc(o.description)}</p>` : ""}
+      <form id="hostedform">
+        <div class="choice" style="margin:14px 0">
+          <label><input type="radio" name="accept" value="yes" required ${h && h.accept ? "checked" : ""}> Yes, please book me a room</label>
+          <label><input type="radio" name="accept" value="no" ${h && !h.accept ? "checked" : ""}> No thanks, I'll arrange my own</label>
+        </div>
+        <label for="nights">Which nights?</label>
+        <input type="text" id="nights" name="nights" value="${esc(h ? h.nights : "")}" placeholder="e.g. Friday and Saturday">
+        ${o.replyBy ? `<p style="margin-top:14px">Please reply by ${esc(o.replyBy)}.</p>` : `<p></p>`}
+        <button class="btn pay">Send my answer</button>
+        <div class="ok" role="status" hidden style="color:#f3c4b3">Answer sent. Thank you!</div>
+        <div class="err" role="alert" hidden style="color:#ffd0c4"></div>
+      </form></div>`;
+  }
+  el.innerHTML = `<h2>Lodging</h2>${hello()}${extra}${hotelList()}`;
+}
+
+function renderRsvp() {
+  const el = $("p-rsvp");
+  if (!state.guest) { el.innerHTML = ""; return; }
+  const g = state.guest, events = allEvents().filter(e => g.events.includes(e.id) && e.rsvp !== false), saved = g.rsvp ? g.rsvp.answers : null;
+  if (!events.length) { el.innerHTML = `<h2>RSVP</h2>${hello()}<div class="panel"><p>Your invitation details aren't ready yet. Check back soon.</p></div>`; return; }
+  el.innerHTML = `<h2>RSVP</h2>${hello()}
+    <form class="panel" id="rsvpform">
+      ${events.map(e => `<fieldset><legend>${esc(e.name)}</legend><div class="w">${whenWhere(e)}</div>
+        <div class="choice">
+          <label><input type="radio" name="${e.id}" value="yes" required ${saved && saved[e.id] ? "checked" : ""}> I'll be there</label>
+          <label><input type="radio" name="${e.id}" value="no" ${saved && saved[e.id] === false ? "checked" : ""}> I can't make it</label>
+        </div></fieldset>`).join("")}
+      <fieldset><label for="notes">Anything we should know?</label>
+        <textarea id="notes" name="notes" placeholder="Food needs, accessibility, a note for us">${esc(g.rsvp ? g.rsvp.notes : "")}</textarea></fieldset>
+      <button class="btn">${saved ? "Update RSVP" : "Send RSVP"}</button>
+      <div class="ok" role="status" hidden>RSVP saved. You can come back and change it any time.</div>
+      <div class="err" role="alert" hidden></div>
+    </form>`;
+}
+
+function renderQuestions() {
+  $("p-questions").innerHTML = `<h2>Questions</h2><p class="lede">If yours isn't here, email us at ${esc(SITE.contactEmail)}.</p>` +
+    SITE.questions.map(x => `<details><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join("");
+}
+
+function renderGuestPages() { renderTabs(); renderHome(); renderSchedule(); renderLodging(); renderRsvp(); }
+
+async function signIn(code, countView) {
+  state.code = String(code).trim().toLowerCase(); state.countView = !!countView;
+  try { state.guest = (await call("guest")).guest; }
+  catch (e) { state.code = ""; state.guest = null; state.countView = false; return e.message; }
+  state.countView = false;
+  try { sessionStorage.setItem("wedding-code", state.code); } catch (e) {}
+  renderGuestPages(); return "";
+}
+function signOut() { state.code = ""; state.guest = null; try { sessionStorage.removeItem("wedding-code"); } catch (e) {} renderGuestPages(); go("home"); }
+
+/* ---- events ---- */
+document.addEventListener("click", e => {
+  const row = e.target.closest(".event.has-more");
+  document.querySelectorAll(".event.open").forEach(x => { if (x !== row) { x.classList.remove("open"); x.setAttribute("aria-expanded", "false"); } });
+  if (row && !e.target.closest("a")) row.setAttribute("aria-expanded", row.classList.toggle("open"));
+  const t = e.target.closest("[data-go],[data-photo],[data-signout]");
+  if (!t) return;
+  if (t.dataset.go) go(t.dataset.go);
+  else if (t.hasAttribute("data-signout")) signOut();
+  else if (t.dataset.photo) {
+    const p = SITE.photos[+t.dataset.photo];
+    $("lb-img").innerHTML = p.src ? `<img src="${esc(p.src)}" alt="">` : `<div class="ph">Photo ${+t.dataset.photo + 1}</div>`;
+    $("lb-cap").textContent = p.caption; $("lightbox").showModal();
+  }
+});
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".event.has-more")) { e.preventDefault(); e.target.click(); } });
+$("lb-close").onclick = () => $("lightbox").close();
+$("lightbox").onclick = e => { if (e.target === $("lightbox")) $("lightbox").close(); };
+
+document.addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, data = new FormData(f), err = f.querySelector(".err"), ok = f.querySelector(".ok");
+  if (err) err.hidden = true;
+  if (ok) ok.hidden = true;
+  try {
+    if (f.id === "rsvpform") {
+      const answers = {};
+      state.guest.events.forEach(id => answers[id] = data.get(id) === "yes");
+      state.guest = (await call("rsvp", { t: state.code, answers, notes: data.get("notes") })).guest;
+      ok.hidden = false;
+    } else if (f.id === "hostedform") {
+      state.guest = (await call("hosted", { t: state.code, accept: data.get("accept"), nights: data.get("nights") })).guest;
+      ok.hidden = false;
+    }
+  } catch (ex) { if (err) { err.textContent = ex.message; err.hidden = false; } }
+});
+
+/* ---- backdrop scrolls faster than the page (1.5x); stays still if the visitor prefers reduced motion ---- */
+(() => {
+  const paint = $("paint"), SPEED = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1.5;
+  let queued = false;
+  const move = () => { queued = false; paint.style.transform = "translate3d(0," + (-window.scrollY * SPEED) + "px,0)"; };
+  const size = () => { const max = Math.max(0, document.documentElement.scrollHeight - innerHeight); paint.style.height = (innerHeight + max * SPEED + 80) + "px"; move(); };
+  addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(move); } }, { passive: true });
+  addEventListener("resize", size);
+  if (window.ResizeObserver) new ResizeObserver(size).observe(document.body);
+  size();
+})();
+
+/* ---- start ---- */
+renderPhotos(); renderTransport(); renderQuestions(); renderGuestPages();
+(async () => {
+  // Personal link: /?xyz (also /index?xyz or /index.html?xyz) signs the guest in with nothing to type
+  // and counts the visit. Coming back in the same browser tab session doesn't need the link again.
+  let fromLink = ""; try { const q = location.search.slice(1); fromLink = q.includes("=") ? (new URLSearchParams(q).get("g") || "") : decodeURIComponent(q); } catch (e) {}
+  let saved = ""; try { saved = sessionStorage.getItem("wedding-code") || ""; } catch (e) {}
+  if (fromLink) await signIn(fromLink, true);
+  else if (saved) await signIn(saved, false);
+  go((location.hash || "#home").slice(1));
+})();
+</script>
+</body>
+</html>

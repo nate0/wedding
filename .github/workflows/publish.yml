@@ -1,0 +1,36 @@
+name: Publish site
+
+# Copies everything in public/ to the web server whenever main changes.
+# The server's data/ folder (guest list, admins, RSVPs) is never touched.
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', '.github/workflows/publish.yml']
+  workflow_dispatch:
+
+concurrency: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+      SITE_DIR: /var/www/nateandkerry.wedding
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up the deploy key
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::Add the DEPLOY_HOST and DEPLOY_KEY secrets under Settings > Secrets and variables > Actions."; exit 1
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Publish
+        run: |
+          rsync -rltz --delete --omit-dir-times --exclude 'data/' \
+            public/ "deploy@$DEPLOY_HOST:$SITE_DIR/"

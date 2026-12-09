@@ -1,0 +1,3 @@
+# Guest data lives only on the server
+public/data/
+.DS_Store

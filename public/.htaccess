@@ -1,0 +1,9 @@
+# Lets nateandkerry.wedding/index?xyz work as well as /?xyz and /index.html?xyz
+RewriteEngine On
+RewriteRule ^index$ index.html [L,QSA]
+
+# Never serve the server-side helpers or the data folder directly
+<FilesMatch "^(lib|private-content)\.php$">
+  Require all denied
+</FilesMatch>
+RewriteRule ^data/ - [F,L]

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Wedding admin</title>
+<style>
+  :root { --teal: #33565f; --deep: #233f47; --coral: #d98b72; --rust: #9a4a36; --ink: #263338; --soft: #5a6b71; --line: #d3dfe0; --bg: #eef3f4; --paper: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  h1 { font: 500 1.5rem Georgia, serif; margin: 0; }
+  h2 { font: 500 1.25rem Georgia, serif; margin: 0 0 12px; }
+  :focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+  header { background: var(--teal); color: #fff; display: flex; align-items: center; gap: 20px; padding: 0 20px; flex-wrap: wrap; }
+  header h1 { padding: 14px 0; }
+  header nav { display: flex; gap: 2px; margin-right: auto; }
+  header nav button { background: none; border: 0; color: #d3e2e4; font: inherit; font-weight: 600; padding: 16px 12px 13px; border-bottom: 3px solid transparent; cursor: pointer; }
+  header nav button[aria-selected="true"] { color: #fff; border-bottom-color: var(--coral); }
+  header .who { color: #d3e2e4; }
+  main { padding: 20px; max-width: 1500px; margin: 0 auto; }
+  .card { background: var(--paper); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+  .narrow { max-width: 420px; margin: 8vh auto; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input[type=text], input[type=email], input[type=password], input[type=url], input[type=search], select, textarea {
+    font: inherit; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; width: 100%; background: #fff; color: var(--ink); }
+  textarea { min-height: 90px; }
+  button.b { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; background: var(--teal); color: #fff; white-space: nowrap; }
+  button.b.q { background: none; color: var(--teal); box-shadow: inset 0 0 0 1.5px var(--teal); }
+  button.b.d { background: var(--rust); }
+  button.link { background: none; border: 0; padding: 0; font: inherit; color: var(--rust); text-decoration: underline; cursor: pointer; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .bar input[type=search] { width: 240px; } .bar select, .bar input[type=text] { width: auto; }
+  .sel { background: #fbeee9; border-radius: 8px; padding: 10px 12px; }
+  .stats { color: var(--soft); margin-bottom: 10px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--paper); border-radius: 8px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap; }
+  td.wrap { white-space: normal; min-width: 140px; }
+  th button { background: none; border: 0; font: inherit; font-weight: 700; cursor: pointer; padding: 0; color: var(--ink); }
+  tr:hover td { background: #f6fafa; }
+  .tag { display: inline-block; background: #e2ecee; border-radius: 999px; padding: 1px 9px; margin: 0 4px 2px 0; font-size: 0.87em; }
+  .pill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 0.87em; background: #e2ecee; }
+  .pill.reduced { background: #fbe3c8; } .pill.hosted { background: #d5e9d6; }
+  .muted { color: var(--soft); }
+  .msg { margin-top: 12px; font-weight: 600; } .msg.err { color: #a11d1d; } .msg.ok { color: #1d6b3a; }
+  dialog { border: 0; border-radius: 10px; padding: 24px; width: min(94vw, 640px); max-height: 92vh; overflow: auto; }
+  dialog::backdrop { background: rgba(35, 63, 71, 0.6); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .checks label { font-weight: 400; display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  .actions { display: flex; gap: 10px; margin-top: 18px; justify-content: flex-end; }
+  code { background: #eef3f4; padding: 1px 5px; border-radius: 4px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+
+<script src="../site-content.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const PUBLIC_EVENTS = (typeof SITE !== "undefined" ? SITE.schedule : []).flatMap(d => d.events.filter(e => e.rsvp !== false).map(e => ({ id: e.id, name: e.name })));
+let EVENTS = PUBLIC_EVENTS;   // plus invitation-only activities once signed in
+const LODGING = { standard: "Standard", reduced: "Reduced rate", hosted: "Hosted" };
+const SITE_URL = location.origin + location.pathname.replace(/admin\/?(index\.html)?$/, "");
+const S = { csrf: "", me: null, needsSetup: false, guests: [], admins: [], settings: null, tab: "guests",
+            q: "", fLodging: "", fTag: "", sort: "last", dir: 1, picked: new Set(), msg: "" };
+
+async function api(action, payload = {}) {
+  const r = await fetch("api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, csrf: S.csrf, ...payload }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Something went wrong (" + r.status + ").");
+  for (const k of ["guests", "admins", "settings", "me", "needsSetup", "csrf"]) if (k in d) S[k] = d[k];
+  if (d.privateEvents) EVENTS = [...d.privateEvents.map(e => ({ ...e, priv: true })), ...PUBLIC_EVENTS];
+  return d;
+}
+async function refresh() { await api("state"); render(); }
+const linkFor = g => SITE_URL + "?" + g.token;
+const nameOf = g => (g.first + " " + g.last).trim();
+const when = iso => iso ? new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
+const allTags = () => [...new Set(S.guests.flatMap(g => g.tags))].sort();
+function rsvpText(g) {
+  if (!g.rsvp) return g.events.length ? "No reply" : "";
+  const yes = g.events.filter(e => g.rsvp.answers[e]).length;
+  return yes + " of " + g.events.length + " yes";
+}
+
+/* ---------- sign in / first-time setup ---------- */
+function renderAuth() {
+  const setup = S.needsSetup;
+  $("app").innerHTML = `<div class="card narrow">
+    <h1>${setup ? "Create the first admin" : "Wedding admin"}</h1>
+    ${setup ? `<p class="muted">No admin exists yet. Whoever fills this in first becomes the admin, so do it now.</p>` : ""}
+    <form id="auth">
+      <label for="u">Username</label><input type="text" id="u" name="username" autocomplete="username" required>
+      <label for="p">Password${setup ? " (at least 10 characters)" : ""}</label>
+      <input type="password" id="p" name="password" autocomplete="${setup ? "new-password" : "current-password"}" required>
+      <div class="actions"><button class="b">${setup ? "Create admin" : "Sign in"}</button></div>
+      <div class="msg err" id="autherr" role="alert"></div>
+    </form></div>`;
+  $("auth").onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try { await api(setup ? "setup" : "login", { username: f.get("username"), password: f.get("password") }); await refresh(); }
+    catch (ex) { $("autherr").textContent = ex.message; }
+  };
+}
+
+/* ---------- main ---------- */
+function render() {
+  if (!S.me) return renderAuth();
+  $("app").innerHTML = `<header><h1>Nate &amp; Kerry admin</h1>
+    <nav>${[["guests", "Guests"], ["offers", "Lodging offers"], ["admins", "Admins"]].map(([id, l]) => `<button data-tab="${id}" aria-selected="${S.tab === id}">${l}</button>`).join("")}</nav>
+    <span class="who">${esc(S.me)}</span><button class="b q" style="color:#fff;box-shadow:inset 0 0 0 1.5px #fff" id="out">Sign out</button></header>
+    <main id="main"></main>`;
+  $("out").onclick = async () => { await api("logout"); S.me = null; await refresh(); };
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.msg = ""; render(); });
+  ({ guests: renderGuests, offers: renderOffers, admins: renderAdmins })[S.tab]();
+}
+
+function visibleGuests() {
+  const q = S.q.toLowerCase();
+  const key = { name: g => nameOf(g).toLowerCase(), last: g => (g.last + " " + g.first).toLowerCase(), email: g => g.email.toLowerCase(), lodging: g => g.lodging,
+    tags: g => g.tags.join(","), events: g => g.events.length, views: g => g.views || 0, seen: g => g.lastSeen || "", rsvp: g => g.rsvp ? "1" + rsvpText(g) : "0" }[S.sort];
+  return S.guests
+    .filter(g => (!q || (nameOf(g) + " " + g.email + " " + g.tags.join(" ")).toLowerCase().includes(q)) && (!S.fLodging || g.lodging === S.fLodging) && (!S.fTag || g.tags.includes(S.fTag)))
+    .sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * S.dir; });
+}
+
+function renderGuests() {
+  const rows = visibleGuests(), tags = allTags(), n = S.guests.length;
+  const seen = S.guests.filter(g => g.views).length, replied = S.guests.filter(g => g.rsvp).length;
+  const th = (k, l) => `<th><button data-sort="${k}">${l}${S.sort === k ? (S.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
+  S.picked = new Set([...S.picked].filter(id => S.guests.some(g => g.id === id)));
+  $("main").innerHTML = `
+    <div class="bar">
+      <input type="search" id="q" placeholder="Search name, email or tag" value="${esc(S.q)}" aria-label="Search guests">
+      <select id="fl" aria-label="Filter by lodging"><option value="">All lodging</option>${Object.entries(LODGING).map(([k, l]) => `<option value="${k}" ${S.fLodging === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <select id="ft" aria-label="Filter by tag"><option value="">All tags</option>${tags.map(t => `<option ${S.fTag === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+      <span style="flex:1"></span>
+      <button class="b" id="add">Add guest</button><button class="b q" id="batch">Add a batch</button><button class="b q" id="csv">Download CSV</button>
+    </div>
+    <div class="stats">${n} guests. ${seen} have opened their link, ${replied} have replied. Showing ${rows.length}.</div>
+    <div class="bar sel" ${S.picked.size ? "" : "hidden"}>
+      <strong>${S.picked.size} selected</strong>
+      <input type="text" id="btag" placeholder="tag" size="12" aria-label="Tag"><button class="b q" data-bulk="addTag">Add tag</button><button class="b q" data-bulk="removeTag">Remove tag</button>
+      <select id="blod" aria-label="Lodging">${Object.entries(LODGING).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select><button class="b q" data-bulk="setLodging">Set lodging</button>
+      <button class="b q" id="bevents">Set invited events</button>
+      <span style="flex:1"></span><button class="b d" id="bremove">Remove selected</button>
+    </div>
+    ${S.msg ? `<div class="msg ok" style="margin:0 0 10px">${esc(S.msg)}</div>` : ""}
+    <div class="scroll"><table>
+      <thead><tr><th><input type="checkbox" id="all" aria-label="Select all shown" ${rows.length && rows.every(g => S.picked.has(g.id)) ? "checked" : ""}></th>
+        ${th("last", "Name")}${th("email", "Email")}${th("lodging", "Lodging")}${th("tags", "Tags")}${th("events", "Invited to")}${th("views", "Views")}${th("seen", "Last opened")}${th("rsvp", "RSVP")}<th>Personal link</th><th></th></tr></thead>
+      <tbody>${rows.map(g => `<tr>
+        <td><input type="checkbox" data-pick="${g.id}" aria-label="Select ${esc(nameOf(g))}" ${S.picked.has(g.id) ? "checked" : ""}></td>
+        <td><strong>${esc(nameOf(g))}</strong></td><td>${esc(g.email)}</td>
+        <td><span class="pill ${g.lodging}">${LODGING[g.lodging]}</span>${g.lodging === "hosted" && g.hosted ? `<div class="muted">${g.hosted.accept ? "Accepted" : "Declined"}${g.hosted.nights ? ": " + esc(g.hosted.nights) : ""}</div>` : ""}</td>
+        <td class="wrap">${g.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</td>
+        <td class="wrap">${g.events.map(id => esc((EVENTS.find(e => e.id === id) || { name: id }).name)).join(", ") || `<span class="muted">Nothing yet</span>`}</td>
+        <td>${g.views || 0}</td><td>${esc(when(g.lastSeen)) || `<span class="muted">Never</span>`}</td>
+        <td class="wrap">${esc(rsvpText(g))}${g.rsvp && g.rsvp.notes ? `<div class="muted">${esc(g.rsvp.notes)}</div>` : ""}</td>
+        <td><code>?${esc(g.token)}</code> <button class="link" data-copy="${g.id}">Copy link</button></td>
+        <td><button class="link" data-edit="${g.id}">Edit</button></td></tr>`).join("") || `<tr><td colspan="11" class="muted">${n ? "No guests match." : "No guests yet. Add one, or paste in a batch."}</td></tr>`}
+      </tbody></table></div>`;
+  const m = $("main");
+  $("q").oninput = e => { S.q = e.target.value; const pos = e.target.selectionStart; renderGuests(); $("q").focus(); $("q").setSelectionRange(pos, pos); };
+  $("fl").onchange = e => { S.fLodging = e.target.value; renderGuests(); };
+  $("ft").onchange = e => { S.fTag = e.target.value; renderGuests(); };
+  $("all").onchange = e => { rows.forEach(g => e.target.checked ? S.picked.add(g.id) : S.picked.delete(g.id)); renderGuests(); };
+  m.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { S.dir = S.sort === b.dataset.sort ? -S.dir : 1; S.sort = b.dataset.sort; renderGuests(); });
+  m.querySelectorAll("[data-pick]").forEach(c => c.onchange = () => { c.checked ? S.picked.add(c.dataset.pick) : S.picked.delete(c.dataset.pick); renderGuests(); });
+  m.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => guestDialog(S.guests.find(g => g.id === b.dataset.edit)));
+  m.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+    const url = linkFor(S.guests.find(g => g.id === b.dataset.copy));
+    try { await navigator.clipboard.writeText(url); b.textContent = "Copied"; } catch (e) { prompt("Copy this link:", url); }
+  });
+  m.querySelectorAll("[data-bulk]").forEach(b => b.onclick = () => bulk(b.dataset.bulk, { tag: $("btag").value, lodging: $("blod").value }));
+  $("bevents").onclick = eventsDialog;
+  $("bremove").onclick = async () => {
+    if (!confirm("Remove " + S.picked.size + " guest(s)? Their links will stop working and their replies are deleted. This can't be undone.")) return;
+    await act("guests_remove", { ids: [...S.picked] }, "Removed.");
+  };
+  $("add").onclick = () => guestDialog(null);
+  $("batch").onclick = batchDialog;
+  $("csv").onclick = downloadCsv;
+}
+async function act(action, payload, msg) {
+  try { await api(action, payload); S.msg = msg || ""; } catch (ex) { alert(ex.message); }
+  render();
+}
+function bulk(op, extra) {
+  if (/Tag$/.test(op) && !extra.tag.trim()) return alert("Type a tag first.");
+  return act("guests_bulk", { op, ids: [...S.picked], ...extra }, "Updated " + S.picked.size + " guest(s).");
+}
+const eventChecks = picked => `<div class="checks">${EVENTS.map(e => `<label><input type="checkbox" name="events" value="${esc(e.id)}" ${picked.includes(e.id) ? "checked" : ""}> ${esc(e.name)}${e.priv ? ` <span class="muted">(invitation only, hidden from everyone else)</span>` : ""}</label>`).join("") || `<span class="muted">No activities in site-content.js yet.</span>`}</div>`;
+const lodgingSelect = cur => `<select name="lodging">${Object.entries(LODGING).map(([k, l]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+const splitTags = s => String(s || "").split(/[,;]/).map(t => t.trim()).filter(Boolean);
+
+function openDialog(html, onSubmit) {
+  const d = $("dlg");
+  d.innerHTML = `<form method="dialog" id="dform">${html}<div class="msg err" id="derr" role="alert"></div></form>`;
+  d.querySelector("[data-cancel]").onclick = e => { e.preventDefault(); d.close(); };
+  $("dform").onsubmit = async e => {
+    e.preventDefault();
+    try { await onSubmit(new FormData(e.target)); d.close(); render(); } catch (ex) { $("derr").textContent = ex.message; }
+  };
+  d.showModal();
+}
+
+function guestDialog(g) {
+  const v = g || { first: "", last: "", email: "", lodging: "standard", tags: [], events: PUBLIC_EVENTS.map(e => e.id), payLink: "", payNote: "" };
+  openDialog(`<h2>${g ? "Edit guest" : "Add guest"}</h2>
+    <div class="grid2"><div><label>First name</label><input type="text" name="first" value="${esc(v.first)}" required></div>
+    <div><label>Last name</label><input type="text" name="last" value="${esc(v.last)}"></div></div>
+    <label>Email</label><input type="email" name="email" value="${esc(v.email)}">
+    <div class="grid2"><div><label>Lodging</label>${lodgingSelect(v.lodging)}</div>
+    <div><label>Tags (comma separated)</label><input type="text" name="tags" value="${esc(v.tags.join(", "))}"></div></div>
+    <label>Invited to</label>${eventChecks(v.events)}
+    <label>Their own payment link (optional, replaces the standard one)</label><input type="url" name="payLink" value="${esc(v.payLink)}" placeholder="https://">
+    <label>Payment note shown to them (optional)</label><input type="text" name="payNote" value="${esc(v.payNote)}">
+    ${g ? `<p class="muted">Personal link: <code>${esc(linkFor(g))}</code><br>The link stays the same if you change their name.</p>` : ""}
+    <div class="actions"><button class="b q" data-cancel>Cancel</button><button class="b">${g ? "Save changes" : "Add guest"}</button></div>`,
+    async f => { await api("guest_save", { guest: { id: g ? g.id : "", first: f.get("first"), last: f.get("last"), email: f.get("email"), lodging: f.get("lodging"),
+      tags: splitTags(f.get("tags")), events: f.getAll("events"), payLink: f.get("payLink"), payNote: f.get("payNote") } }); S.msg = g ? "Saved." : "Added."; });
+}
+
+function batchDialog() {
+  openDialog(`<h2>Add a batch of guests</h2>
+    <p class="muted">One guest per line: <code>First, Last, email, lodging, tags</code>. Only the name is required.
+    Lodging is <code>standard</code>, <code>reduced</code> or <code>hosted</code>; separate several tags with semicolons. Pasting from a spreadsheet (tab separated) works too.</p>
+    <textarea name="rows" style="min-height:200px" placeholder="Ada, Lovelace, ada@example.com, reduced, family; nyc" required></textarea>
+    <div class="grid2"><div><label>Lodging when a line doesn't say</label>${lodgingSelect("standard")}</div>
+    <div><label>Also tag everyone with</label><input type="text" name="tags"></div></div>
+    <label>Invite everyone in this batch to</label>${eventChecks(PUBLIC_EVENTS.map(e => e.id))}
+    <div class="actions"><button class="b q" data-cancel>Cancel</button><button class="b">Add guests</button></div>`,
+    async f => {
+      const extra = splitTags(f.get("tags")), events = f.getAll("events");
+      const guests = String(f.get("rows")).split(/\r?\n/).map(l => l.trim()).filter(Boolean).map((line, i) => {
+        const c = line.split(line.includes("\t") ? "\t" : ",").map(x => x.trim());
+        const lod = (c[3] || "").toLowerCase();
+        if (lod && !(lod in LODGING)) throw new Error(`Line ${i + 1}: lodging "${c[3]}" should be standard, reduced or hosted.`);
+        return { first: c[0] || "", last: c[1] || "", email: c[2] || "", lodging: lod || f.get("lodging"), tags: [...splitTags(c[4]), ...extra], events };
+      });
+      await api("guests_add", { guests }); S.msg = "Added " + guests.length + " guest(s).";
+    });
+}
+
+function eventsDialog() {
+  openDialog(`<h2>Set invited events for ${S.picked.size} guest(s)</h2>${eventChecks([])}
+    <div class="actions"><button class="b q" data-cancel>Cancel</button><button class="b">Set events</button></div>`,
+    async f => { await api("guests_bulk", { op: "setEvents", ids: [...S.picked], events: f.getAll("events") }); S.msg = "Updated."; });
+}
+
+function downloadCsv() {
+  const cell = v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const head = ["First", "Last", "Email", "Lodging", "Tags", "Invited to", "Views", "Last opened", "RSVP", "RSVP notes", "Hosted reply", "Personal link"];
+  const lines = visibleGuests().map(g => [g.first, g.last, g.email, g.lodging, g.tags.join("; "), g.events.join("; "), g.views || 0, g.lastSeen || "",
+    g.rsvp ? g.events.map(e => e + "=" + (g.rsvp.answers[e] ? "yes" : "no")).join("; ") : "", g.rsvp ? g.rsvp.notes : "",
+    g.hosted ? (g.hosted.accept ? "yes" : "no") + " " + g.hosted.nights : "", linkFor(g)].map(cell).join(","));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([[head.map(cell).join(","), ...lines].join("\r\n")], { type: "text/csv" }));
+  a.download = "wedding-guests.csv"; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ---------- lodging offers ---------- */
+function renderOffers() {
+  const r = S.settings.reduced, h = S.settings.hosted;
+  $("main").innerHTML = `<form id="offers" style="max-width:720px">
+    <div class="card"><h2>Reduced-rate guests see</h2>
+      <label>Description</label><textarea name="rd">${esc(r.description)}</textarea>
+      <div class="grid2"><div><label>Price</label><input type="text" name="rp" value="${esc(r.price)}"></div><div><label>Pay by</label><input type="text" name="rb" value="${esc(r.payBy)}"></div></div>
+      <label>Standard payment link</label><input type="url" name="rl" value="${esc(r.paymentLink)}" placeholder="https://">
+      <p class="muted">A page hosted by your payment provider. A guest's own payment link, if you set one, replaces this for them.</p></div>
+    <div class="card"><h2>Hosted guests see</h2>
+      <label>Description</label><textarea name="hd">${esc(h.description)}</textarea>
+      <label>Reply by</label><input type="text" name="hb" value="${esc(h.replyBy)}"></div>
+    <button class="b">Save lodging offers</button><div class="msg ${S.msg ? "ok" : "err"}" id="omsg" role="status">${esc(S.msg)}</div></form>
+    <p class="muted" style="max-width:720px">Standard guests only see the hotel list from site-content.js. Nothing on this page is ever sent to them.</p>`;
+  $("offers").onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    try { await api("settings_save", { reduced: { description: f.get("rd"), price: f.get("rp"), payBy: f.get("rb"), paymentLink: f.get("rl") }, hosted: { description: f.get("hd"), replyBy: f.get("hb") } }); S.msg = "Saved."; renderOffers(); }
+    catch (ex) { $("omsg").className = "msg err"; $("omsg").textContent = ex.message; }
+  };
+}
+
+/* ---------- admins ---------- */
+function renderAdmins() {
+  $("main").innerHTML = `<div style="max-width:560px">
+    <div class="card"><h2>Admins</h2>
+      <table><tbody>${S.admins.map(a => `<tr><td><strong>${esc(a)}</strong>${a === S.me ? ` <span class="muted">(you)</span>` : ""}</td><td style="text-align:right">${a === S.me ? "" : `<button class="link" data-rm="${esc(a)}">Remove</button>`}</td></tr>`).join("")}</tbody></table></div>
+    <form class="card" id="newadmin"><h2>Add an admin</h2>
+      <label>Username</label><input type="text" name="username" autocomplete="off" required>
+      <label>Password (at least 10 characters)</label><input type="password" name="password" autocomplete="new-password" required>
+      <div class="actions"><button class="b">Add admin</button></div></form>
+    <form class="card" id="pw"><h2>Change your password</h2>
+      <label>Current password</label><input type="password" name="current" autocomplete="current-password" required>
+      <label>New password (at least 10 characters)</label><input type="password" name="password" autocomplete="new-password" required>
+      <div class="actions"><button class="b">Change password</button></div></form>
+    <div class="msg ${S.msg ? "ok" : "err"}" id="amsg" role="status">${esc(S.msg)}</div></div>`;
+  const run = async (action, payload, msg) => { try { await api(action, payload); S.msg = msg; renderAdmins(); } catch (ex) { $("amsg").className = "msg err"; $("amsg").textContent = ex.message; } };
+  document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => confirm("Remove admin " + b.dataset.rm + "?") && run("admin_remove", { username: b.dataset.rm }, "Admin removed."));
+  $("newadmin").onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); run("admin_add", { username: f.get("username"), password: f.get("password") }, "Admin added."); };
+  $("pw").onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); run("password_change", { current: f.get("current"), password: f.get("password") }, "Password changed."); };
+}
+
+refresh().catch(ex => { $("app").innerHTML = `<div class="card narrow"><h1>Admin can't start</h1><p>${esc(ex.message)}</p><p class="muted">Check that the server runs PHP and that the site folder is writable.</p></div>`; });
+</script>
+</body>
+</html>

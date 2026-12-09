@@ -2,6 +2,8 @@
 
 Three separate things live here.
 
+**Guests only ever see the wedding website (`invitation/`).** The tracker is a private planning tool for Nate and Kerry.
+
 ## `invitation/` — the wedding website (nateandkerry.wedding)
 
 - `invitation/public/` is the website. Anything pushed to `main` under this folder is published to nateandkerry.wedding automatically (see the Actions tab).
@@ -12,7 +14,7 @@ Three separate things live here.
 
 Publishing needs two repository secrets: `DEPLOY_HOST` (the server's IP) and `DEPLOY_KEY` (the private deploy key).
 
-## `tracker/` — the Wedding Tracker (planning tool)
+## `tracker/` — the Wedding Tracker (private planning tool, never shown to guests)
 
 Guests, hotels and houses, beaches, connections and sorting guests into rooms, with cloud saving and full or partial access. A single-file app that signs in and stores data through the shared Firebase project `nate-s-apps`.
 

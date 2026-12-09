@@ -11,6 +11,7 @@ const SITE = {
   saveTheDateNote: "Invitation to follow.",
 
   names: ["Nate", "Kerry"],
+  title: "Nate and Kerry’s wedding",       // the heading on the home page
   date: "Friday, June 18, 2027",
   place: "The Crane Estate, Ipswich, Massachusetts",
   heroPhoto: "",                       // e.g. "photos/us.jpg"

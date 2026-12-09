@@ -1,3 +1,7 @@
 # Guest data lives only on the server
 invitation/public/data/
 .DS_Store
+# Room sign-up site: real settings (admin password) and guest data stay on the server
+rooms/config.php
+rooms/data/store.php
+rooms/data/mail.log

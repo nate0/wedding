@@ -1,6 +1,6 @@
 # Nate & Kerry wedding
 
-Two separate things live here.
+Three separate things live here.
 
 ## `invitation/` — the wedding website (nateandkerry.wedding)
 
@@ -19,3 +19,11 @@ Guests, hotels and houses, beaches, connections and sorting guests into rooms, w
 - `tracker/wedding_tracker.html` is the app; `tracker/wedding_tracker_firestore_rules.txt` holds its Firestore rules.
 - It is **not** published by this repository. It is deployed by hand to n-l-a.net: upload the changed file, hard-refresh, and check the build marker.
 - Moved here from the `nla-apps` repository (previously `wedding/`).
+
+## `rooms/` — the guest room sign-up site
+
+Guests sign up for rooms with an invite code and pay back by Venmo or Zelle. A small PHP site; see `rooms/README.txt`.
+
+- Copy `rooms/config.example.php` to `config.php` on the server. The real `config.php` (admin password) and the guest data in `rooms/data/` are never committed.
+- It is **not** published by this repository. It is deployed by hand to n-l-a.net.
+- Moved here from the `nla-apps` repository (previously `wedding/wedding_rooms/`).

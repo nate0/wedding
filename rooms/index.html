@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Wedding weekend rooms</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💍</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Spectral:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ee;--card:#fffdf9;--ink:#2b2a27;--muted:#7c776d;--line:#ddd6c9;--accent:#3f6b63;--warn:#a8552c;--warn-bg:#fbeee5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Spectral,Georgia,serif}
+main{max-width:620px;margin:0 auto;padding:34px 20px 70px}
+h1{font:600 34px/1.15 "Cormorant Garamond",Georgia,serif;margin:0 0 6px;text-align:center}
+h2{font:600 24px/1.2 "Cormorant Garamond",Georgia,serif;margin:0 0 8px}
+.lead{text-align:center;color:var(--muted);margin:0 0 26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px 22px 24px;margin:0 0 18px}
+label{display:block;font-size:14px;color:var(--muted);margin:14px 0 4px}
+input[type=text],input[type=email],textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.nights{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.night{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:7px;padding:10px 12px;background:#fff;cursor:pointer;margin:0;font-size:17px;color:var(--ink)}
+.night input{width:19px;height:19px;accent-color:var(--accent)}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+.total b{font:600 28px/1 "Cormorant Garamond",Georgia,serif}
+button,.btn{display:inline-block;font:inherit;font-weight:600;padding:12px 18px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;text-align:center}
+button.wide,.btn.wide{display:block;width:100%;margin-top:18px}
+button.plain{background:none;color:var(--accent);border-color:var(--line);font-weight:400;padding:8px 12px;font-size:15px}
+button:disabled{opacity:.55;cursor:default}
+.err{background:var(--warn-bg);border:1px solid #e6c4ae;color:var(--warn);border-radius:7px;padding:10px 13px;margin-top:14px;font-size:15.5px}
+.muted{color:var(--muted);font-size:15px}
+.pay{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:12px;background:#fff}
+.pay h3{font:600 20px/1.2 "Cormorant Garamond",Georgia,serif;margin:0 0 6px}
+.copy{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+code{font:15px ui-monospace,Menlo,monospace;background:#f1ede4;padding:3px 7px;border-radius:5px;word-break:break-all}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:10px 0 0}
+dt{color:var(--muted)} dd{margin:0}
+.ok{color:var(--accent);font-weight:600}
+#qr{margin-top:10px} #qr img,#qr canvas{width:132px;height:132px}
+ul.hotels{list-style:none;margin:8px 0 0;padding:0} ul.hotels li{padding:9px 0;border-top:1px dotted var(--line)}
+a{color:var(--accent)}
+[hidden]{display:none!important}
+#build{position:fixed;right:8px;bottom:6px;font:11px ui-monospace,Menlo,monospace;color:var(--muted);opacity:.7}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Wedding weekend rooms</h1>
+  <p class="lead" id="lead">Please enter the code from your invitation.</p>
+
+  <!-- Step 1: invite code -->
+  <section class="card" id="stepCode">
+    <label for="code">Invite code</label>
+    <input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14">
+    <div class="err" id="codeErr" hidden></div>
+    <button class="wide" id="codeBtn">Continue</button>
+  </section>
+
+  <!-- Step 2: the offer -->
+  <section class="card" id="stepForm" hidden>
+    <h2>Reserve a room</h2>
+    <p class="muted" id="offerText"></p>
+    <label for="name">Your name</label>
+    <input type="text" id="name" autocomplete="name" maxlength="120">
+    <label for="email">Your email</label>
+    <input type="email" id="email" autocomplete="email" maxlength="200">
+    <label>Nights you would like to stay</label>
+    <div class="nights" id="nights"></div>
+    <label for="note">Anything we should know? (optional)</label>
+    <textarea id="note" maxlength="500"></textarea>
+    <div class="total"><span id="totalLabel">Total</span><b id="total">$0</b></div>
+    <div class="err" id="formErr" hidden></div>
+    <button class="wide" id="bookBtn">Reserve and see how to pay</button>
+  </section>
+
+  <section class="card" id="stepFull" hidden>
+    <h2>The rooms have all been taken</h2>
+    <p>We are sorry: the reduced-rate rooms have now all been reserved. The hotels below still have rooms you can book directly.</p>
+  </section>
+
+  <!-- Step 3: how to pay / confirmation -->
+  <section class="card" id="stepPay" hidden>
+    <h2 id="payTitle">Thank you. One more step</h2>
+    <p id="payIntro"></p>
+    <dl id="summary"></dl>
+    <div id="payMethods"></div>
+    <p class="muted" id="payAfter"></p>
+    <button class="plain" id="changeBtn">Change my nights</button>
+  </section>
+
+  <section class="card" id="stepHotels" hidden>
+    <h2>Hotels you can book directly</h2>
+    <ul class="hotels" id="hotels"></ul>
+  </section>
+</main>
+<div id="build">wedding-rooms v2 · 2026-11-20</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2});
+const show = (el, on) => { $(el).hidden = !on; };
+let code = '', info = null;
+
+async function api(body) {
+  let res;
+  try { res = await fetch('api.php', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
+  catch (e) { throw new Error('Could not reach the server. Please check your connection and try again.'); }
+  let j = null;
+  try { j = await res.json(); } catch (e) {}
+  if (!res.ok || !j) throw new Error(j && j.error ? j.error : 'Something went wrong. Please try again in a little while.');
+  return j;
+}
+function fail(el, msg) { $(el).textContent = msg; show(el, !!msg); }
+
+async function enter() {
+  code = $('#code').value.trim();
+  if (!code) { fail('#codeErr', 'Please enter your invite code.'); return; }
+  $('#codeBtn').disabled = true; fail('#codeErr', '');
+  try { info = await api({action: 'invite', code}); render(); }
+  catch (e) { fail('#codeErr', e.message); }
+  $('#codeBtn').disabled = false;
+}
+
+function render() {
+  document.title = info.site_title; $('#title').textContent = info.site_title;
+  $('#lead').textContent = info.name ? 'Welcome, ' + info.name.replace(/\.$/, '') + '.' : 'Welcome.';
+  show('#stepCode', false);
+  // hotels anyone can book
+  const hs = info.public_hotels || [];
+  $('#hotels').innerHTML = hs.map(h => `<li><b>${/^https?:\/\//.test(h.url || '') ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.name)}</a>` : esc(h.name)}</b>${h.note ? '<br><span class="muted">' + esc(h.note) + '</span>' : ''}</li>`).join('');
+  show('#stepHotels', hs.length > 0);
+  if (!info.offer) { show('#stepForm', false); show('#stepPay', false); show('#stepFull', false);
+    if (!hs.length) $('#lead').textContent += ' Hotel details will be posted here soon.';
+    return; }
+  if (info.booking) { renderPay(info.booking); return; }
+  if (info.full) { show('#stepFull', true); show('#stepForm', false); show('#stepPay', false); return; }
+  renderForm(null);
+}
+
+function renderForm(b) {
+  show('#stepPay', false); show('#stepForm', true);
+  $('#offerText').textContent = `We have set aside rooms${info.hotel_name ? ' at ' + info.hotel_name : ''} for ${money(info.rate)} a night. Choose your nights and you will see how to pay us back.`;
+  $('#name').value = b ? b.name : (info.name || '');
+  $('#email').value = b ? b.email : (info.email || '');
+  $('#note').value = b ? (b.note || '') : '';
+  $('#nights').innerHTML = Object.keys(info.nights).map(k => `<label class="night"><input type="checkbox" value="${esc(k)}" ${b && b.nights.includes(k) ? 'checked' : ''}> ${esc(info.nights[k])}</label>`).join('');
+  $('#bookBtn').textContent = b ? 'Update my reservation' : 'Reserve and see how to pay';
+  updateTotal();
+}
+const chosen = () => [...document.querySelectorAll('#nights input:checked')].map(i => i.value);
+function updateTotal() {
+  const n = chosen().length;
+  $('#totalLabel').textContent = n ? `${n} night${n === 1 ? '' : 's'} × ${money(info.rate)}` : 'Total';
+  $('#total').textContent = money(n * info.rate);
+}
+
+async function book() {
+  const body = {action: 'book', code, name: $('#name').value.trim(), email: $('#email').value.trim(), nights: chosen(), note: $('#note').value.trim()};
+  if (!body.name) return fail('#formErr', 'Please enter your name.');
+  if (!/^\S+@\S+\.\S+$/.test(body.email)) return fail('#formErr', 'Please enter a valid email address.');
+  if (!body.nights.length) return fail('#formErr', 'Please choose at least one night.');
+  fail('#formErr', ''); $('#bookBtn').disabled = true;
+  try { const r = await api(body); info.booking = r.booking; renderPay(r.booking, r.emailed); window.scrollTo(0, 0); }
+  catch (e) { fail('#formErr', e.message); }
+  $('#bookBtn').disabled = false;
+}
+
+function copyRow(label, value) {
+  return `<div class="copy"><span class="muted">${esc(label)}</span> <code>${esc(value)}</code> <button class="plain" data-copy="${esc(value)}">Copy</button></div>`;
+}
+function renderPay(b, emailed) {
+  show('#stepForm', false); show('#stepFull', false); show('#stepPay', true);
+  const paid = b.status === 'paid';
+  $('#payTitle').textContent = paid ? 'Your room is confirmed' : 'Thank you. One more step';
+  $('#payIntro').innerHTML = paid
+    ? '<span class="ok">We have received your payment.</span> A confirmation was sent to ' + esc(b.email) + '.'
+    : `Your room is held. To confirm it, please send <b>${money(b.amount)}</b> using one of the options below.` + (emailed === false ? '' : ` These details have also been emailed to ${esc(b.email)}.`);
+  const labels = b.nights.map(k => info.nights[k]).join(', ');
+  $('#summary').innerHTML = `<dt>Name</dt><dd>${esc(b.name)}</dd><dt>Nights</dt><dd>${esc(labels)}</dd><dt>Total</dt><dd>${money(b.amount)}${paid ? ' (paid)' : ''}</dd>`;
+  let h = '';
+  if (!paid) {
+    if (b.venmo_username) h += `<div class="pay"><h3>Venmo</h3><p style="margin:0 0 8px">Pay <b>@${esc(b.venmo_username)}</b>. Please send it as a personal payment, not “goods and services”.</p>
+      <a class="btn" href="${esc(b.venmo_link)}" target="_blank" rel="noopener">Pay ${money(b.amount)} with Venmo</a><div id="qr" title="Scan with your phone to open Venmo"></div></div>`;
+    if (b.zelle_contact) h += `<div class="pay"><h3>Zelle</h3><p style="margin:0 0 4px">In your bank’s app, choose Zelle and send <b>${money(b.amount)}</b> to:</p>
+      ${copyRow('Send to', b.zelle_contact)}${b.zelle_name ? `<p class="muted" style="margin:0">It should show the name ${esc(b.zelle_name)}.</p>` : ''}</div>`;
+    h += `<div class="pay"><h3>Add this note</h3><p style="margin:0 0 4px">Put this in the note or memo so we can match your payment:</p>${copyRow('Note', b.memo)}</div>`;
+  }
+  $('#payMethods').innerHTML = h;
+  $('#payAfter').textContent = paid ? '' : `We will email you as soon as the payment has arrived${b.pay_by ? '. Please pay by ' + b.pay_by : ''}.`;
+  show('#changeBtn', !paid);
+  if (!paid && b.venmo_username && window.QRCode && $('#qr')) { try { new QRCode($('#qr'), {text: b.venmo_link, width: 132, height: 132, correctLevel: QRCode.CorrectLevel.M}); } catch (e) {} }
+}
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]');
+  if (c && navigator.clipboard) navigator.clipboard.writeText(c.dataset.copy).then(() => { c.textContent = 'Copied'; setTimeout(() => c.textContent = 'Copy', 1500); });
+});
+$('#codeBtn').addEventListener('click', enter);
+$('#code').addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
+$('#bookBtn').addEventListener('click', book);
+$('#nights').addEventListener('change', updateTotal);
+$('#changeBtn').addEventListener('click', () => renderForm(info.booking));
+
+// A link or QR code can carry the code: …/index.html?code=ABCD2345
+const pre = new URLSearchParams(location.search).get('code');
+if (pre) { $('#code').value = pre; enter(); }
+</script>
+</body>
+</html>

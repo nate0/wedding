@@ -8,7 +8,7 @@ const SITE = {
   // "Save the date") and the Schedule. Change it to false to open the full site:
   // Transportation, Photos, Questions, and each guest's Lodging and RSVP.
   saveTheDate: true,
-  saveTheDateNote: "Invitation to follow.",
+  saveTheDateNote: "Invitation coming soon.",
 
   names: ["Nate", "Kerry"],
   title: "Nate and Kerry’s wedding",       // the heading on the home page
@@ -24,12 +24,12 @@ const SITE = {
   //   id       what the admin page uses for "invited to"; don't change one after guests are invited
   schedule: [
     { day: "Friday, June 18", events: [
-      { id: "bus", time: "4:30 pm", name: "Bus leaves", where: "",
-        details: "We will provide buses from specific locations in Gloucester and Boston to and from the venue. However, you are also welcome to use your own transportation. We will update this with the precise locations closer to the date." },
+      { id: "bus", time: "4 pm \u2013 5 pm", name: "Transportation to Crane Estate", where: "",
+        details: "Details to come." },
       { id: "arrive", time: "5 pm", name: "Arrive at the Crane Estate", where: "Ipswich", rsvp: false,
         details: "The Crane Estate, Argilla Road, Ipswich, MA 01938. Guests are allowed to arrive starting at 5 pm." },
-      { id: "ceremony", time: "6:30 pm", name: "Wedding ceremony", where: "Rose Garden",
-        details: "The ceremony starts at 6:30 pm in the Rose Garden." },
+      { id: "ceremony", time: "6 pm", name: "Wedding ceremony", where: "Rose Garden",
+        details: "The ceremony starts at 6 pm in the Rose Garden." },
       { id: "dinner", time: "7:30 pm", name: "Dinner", where: "" },
       { id: "bushome", time: "11:30 pm", name: "Buses Home From Crane Estate", where: "",
         details: "Buses leave the venue for Gloucester and Boston at 11:30 pm." },
@@ -39,6 +39,7 @@ const SITE = {
         details: "We will have brunch starting at 10 am at the Edgemoor Estate, running until at least 1 pm." },
       { id: "beach", time: "12 pm \u2013 12 am", name: "Beach party", where: "Good Harbor Beach, Gloucester",
         details: "Our base of operations is the Inn at Good Harbor Beach, 1 Salt Island Road, Gloucester." },
+      { id: "cacao", time: "10 pm", name: "Cacao ceremony under full moon", where: "" },
     ]},
     { day: "Sunday, June 20", events: [
       { id: "conference", time: "10 am \u2013 4 pm", name: "Conference on Beauty and Love", where: "The Edgemoor Estate",
@@ -49,7 +50,7 @@ const SITE = {
   transportation: {
     intro: "We will provide buses from specific locations in Gloucester and Boston to and from the venue. However, you are also welcome to use your own transportation. We will update this with the precise locations closer to the date.",
     sections: [
-      { title: "Buses on Friday, June 18", lines: ["4:30 pm: buses leave for the Crane Estate", "11:30 pm: buses home", "Pick-up locations in Gloucester and Boston: to be announced"] },
+      { title: "Buses on Friday, June 18", lines: ["4 pm \u2013 5 pm: transportation to the Crane Estate", "11:30 pm: buses home", "Pick-up locations in Gloucester and Boston: to be announced"] },
       { title: "Coming on your own", lines: ["The Crane Estate, Argilla Road, Ipswich, MA 01938", "Guests are allowed to arrive starting at 5 pm."] },
     ],
   },

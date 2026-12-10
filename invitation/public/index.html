@@ -239,7 +239,7 @@ function renderHome() {
   $("p-home").innerHTML = `
     <div class="home">
       ${state.guest ? `<p class="greet">Welcome, ${esc(state.guest.first || fullName())}.</p>` : ""}
-      ${SAVE_THE_DATE ? `<p class="std">Save the date</p>` : ""}
+      ${SAVE_THE_DATE ? `<p class="std">Save The Date</p>` : ""}
       <h1 class="names">${SITE.title ? esc(SITE.title) : `${esc(SITE.names[0])}<span class="amp">&amp;</span>${esc(SITE.names[1])}`}</h1>
       <div class="when">
         <div class="date">${esc(SITE.date)}</div>

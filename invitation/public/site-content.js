@@ -8,7 +8,7 @@ const SITE = {
   // "Save the date") and the Schedule. Change it to false to open the full site:
   // Transportation, Photos, Questions, and each guest's Lodging and RSVP.
   saveTheDate: true,
-  saveTheDateNote: "Invitation coming soon.",
+  saveTheDateNote: "Invitation Coming Soon",
 
   names: ["Nate", "Kerry"],
   title: "Nate and Kerry’s wedding",       // the heading on the home page

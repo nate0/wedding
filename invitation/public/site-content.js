@@ -42,7 +42,8 @@ const SITE = {
       { id: "cacao", time: "10 pm", name: "Cacao ceremony under full moon", where: "" },
     ]},
     { day: "Sunday, June 20", events: [
-      { id: "conference", time: "10 am \u2013 4 pm", name: "Conference on Beauty and Love", where: "The Edgemoor Estate",
+      { id: "breakfast", time: "10 am \u2013 12 pm", name: "Breakfast", where: "" },
+      { id: "conference", time: "1 pm \u2013 5 pm", name: "Conference on Beauty and Love", where: "The Edgemoor Estate",
         details: "The conference will be held at the Edgemoor Estate." },
     ]},
   ],
